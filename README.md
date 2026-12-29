@@ -19,7 +19,7 @@ Early stage. Only the process documentation is being written. No software exists
 
 1. Core library in TypeScript: goal schema, DAG validation, next-runnable-goals resolver, gate runner.
 2. CLI and GitHub Action built on the core library.
-3. Kiro IDE extension (VS Code-compatible) showing the goal DAG and gate status. Extension support in Kiro is still to be verified, see the open questions in the process document.
+3. Kiro IDE extension (VS Code-compatible) showing the goal DAG and gate status, published to [Open VSX](https://open-vsx.org), the registry Kiro installs extensions from. Each release also attaches a `.vsix` file.
 
 ## License
 
