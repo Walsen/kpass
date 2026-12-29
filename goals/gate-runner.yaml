@@ -1,0 +1,39 @@
+id: gate-runner
+intent: Gate commands run with timeouts, results are recorded, and statuses follow the state machine.
+tier: high-risk
+domains: [security]
+dependencies: [goal-model]
+interfaces:
+  consumes:
+    - name: goal-model
+      version: "1.0"
+  provides:
+    - name: gate-runner-api
+      version: "1.0"
+      contract: packages/core/contracts/gate-runner-api.d.ts
+scope:
+  - packages/core/src/gates/**
+  - packages/core/contracts/gate-runner-api.d.ts
+  - packages/core/test/gates/**
+verification:
+  - id: state-machine
+    type: unit
+    command: npm run -w @kpass/core test -- test/gates/state-machine
+  - id: contract
+    type: contract
+    command: npm run -w @kpass/core typecheck:contract -- gate-runner-api
+  - id: process-handling
+    type: integration
+    command: npm run -w @kpass/core test -- test/gates/process
+  - id: no-env-in-results
+    type: unit
+    command: npm run -w @kpass/core test -- test/gates/no-env
+    negative: true
+  - id: security-review
+    type: review
+    reviewer: security-domain-owner
+artifacts:
+  - name: runner
+    kind: code
+    path: packages/core/src/gates
+status: draft

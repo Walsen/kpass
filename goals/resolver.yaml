@@ -1,0 +1,34 @@
+id: resolver
+intent: Runnable goals and waves are computed from a design and goal statuses.
+tier: standard
+dependencies: [goal-model, fixtures]
+interfaces:
+  consumes:
+    - name: goal-model
+      version: "1.0"
+  provides:
+    - name: resolver-api
+      version: "1.0"
+      contract: packages/core/contracts/resolver-api.d.ts
+scope:
+  - packages/core/src/resolve/**
+  - packages/core/contracts/resolver-api.d.ts
+  - packages/core/test/resolve/**
+verification:
+  - id: unit
+    type: unit
+    command: npm run -w @kpass/core test -- test/resolve/unit
+  - id: contract
+    type: contract
+    command: npm run -w @kpass/core typecheck:contract -- resolver-api
+  - id: wave-invariants
+    type: property
+    command: npm run -w @kpass/core test -- test/resolve/waves.property
+  - id: ingestion-waves
+    type: integration
+    command: npm run -w @kpass/core test -- test/resolve/ingestion
+artifacts:
+  - name: resolver
+    kind: code
+    path: packages/core/src/resolve
+status: draft
