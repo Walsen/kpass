@@ -92,4 +92,74 @@ If a gate fails after assembly, or runtime behavior contradicts a spec, the prob
 - **Reproducible gates:** a gate runs from a clean checkout with a documented command, so CI and agents see the same result.
 - **Recorded results:** each gate run records the goal id, commit, command, result and timestamp.
 
-Sections 5 to 9 (human gates, change control, spikes, gate quality, traceability) are added in the next revision of this document.
+## 5. The design gate
+
+The reviewer checks three things together, because each depends on the others:
+
+1. **The DAG.** Every part of the final goal is covered, there are no cycles, and goals are small enough to review.
+2. **The interfaces.** Every dependency between goals goes through a defined interface, and each interface has a contract gate.
+3. **The verification sets.** Each set would fail if the goal were wrong. The reviewer asks, for each gate, "what broken implementation would this still pass?".
+
+The outcome is recorded as an **approval record**: the design version (commit hash), the approvers, the date, and the tier of each goal. Changing an approved goal, interface or gate requires a new approval (section 7).
+
+## 6. Tiers and approvers
+
+Every goal has a tier. The tier decides who must approve the design for that goal and any amendment to it.
+
+| Tier | Criteria | Approval |
+|---|---|---|
+| **Standard** | Does not touch security, data or billing. | One approver. |
+| **High risk** | Touches **security** (authentication, authorization, secrets, cryptography, network exposure), **data** (persistence, schema or migration, personal or regulated data, deletion), or **billing** (charges, ledgers, pricing, invoices). | Two approvers, or one named **domain owner**. |
+
+- A **domain owner** is a person named in the repository (for example in a `CODEOWNERS` file or the design's approval record) as responsible for a domain such as security or billing.
+- The author of a design cannot be its only approver.
+- When unsure, use High risk. A goal's tier can only be lowered by an amendment that a High-risk approver approves.
+- A design with mixed tiers needs the approvals of every tier it contains. Standard goals do not need the extra approver.
+
+## 7. Change control and amendments
+
+Approved specs change through amendments only.
+
+1. **Propose.** Anyone, including an agent, writes the amendment: the goal or gate affected, the change, and the reason (for example "gate X requires a database that the interface does not provide").
+2. **Review.** An approver of the goal's tier reviews it. The reviewer checks whether the amendment loosens a gate, changes an interface, or alters the dependents.
+3. **Approve and record.** The approval is recorded and the spec changes in a separate commit that contains only the amendment.
+4. **Re-run.** The goal, and every goal depending on a changed interface, re-run their gates.
+
+Rules:
+
+- An agent never merges its own amendment, and never changes a gate in the same change as the implementation it verifies.
+- An amendment that weakens a gate (fewer checks, looser thresholds, skipped tests) must state why the original check was wrong.
+- Rejected amendments are kept in the record so the same proposal is not repeated.
+
+## 8. Exploration spikes
+
+A spike is a goal for work whose feasibility or shape is unknown.
+
+- It has a **question** it must answer, a **time box** (for example two days), and a **deliverable**: a decision record or a contract (an interface definition with example data).
+- Its gate is a human review that the question was answered. It may also carry automated checks, for example that an example payload validates against the proposed schema.
+- Spike code is **not** production code. It is discarded or rewritten under a regular goal.
+- Goals that depend on the answer depend on the spike in the DAG.
+- When the time box ends without an answer, the spike is blocked, and a person decides: extend it once with a new time box, change the question, or drop the approach.
+
+## 9. Gate quality
+
+Agents optimize for passing gates, so weak gates produce green builds that do not work. Counter this with:
+
+- **Gate review at the design gate** (section 5).
+- **Negative checks:** each verification set includes a check that fails on a known-bad input or a deliberately broken implementation, when practical (for example mutation testing for logic goals).
+- **No gate-only fixes:** a change that only touches a gate or test, and makes a failing goal pass, is treated as an amendment (section 7).
+- **Flaky gates** are defects. A gate that fails intermittently is fixed or removed through an amendment. It is not retried until it passes.
+- **Independence:** where possible, tests and implementation for high-risk goals are written by different agents or people.
+
+## 10. Traceability and metrics
+
+Each goal links to its branch and commits, its gate results, the approval record, and the deployed artifact version. Any production failure can be traced to a goal.
+
+Useful measures:
+
+- Drift: gates changed after approval, per goal.
+- Escapes: defects found after assembly or in production that no gate checked.
+- Blocked rate: share of goals reaching the blocked state.
+- Lead time per goal and per tier.
+
+If lead time grows while escapes do not shrink, the process is too heavy for that kind of work. Loosen the gates through amendments, or reduce the number of goals.
