@@ -166,7 +166,7 @@ If lead time grows while escapes do not shrink, the process is too heavy for tha
 
 ## 11. Mapping to Kiro
 
-Kiro facts below come from the official documentation (checked while writing this section). Pages: [Specs](https://kiro.dev/docs/specs/), [Hooks](https://kiro.dev/docs/hooks/), [Steering](https://kiro.dev/docs/steering/), [Powers](https://kiro.dev/docs/powers/).
+Kiro facts below come from the official documentation (checked while writing this section). Pages: [Specs](https://kiro.dev/docs/specs/), [Hooks](https://kiro.dev/docs/hooks/), [Steering](https://kiro.dev/docs/steering/), [Powers](https://kiro.dev/docs/powers/), [Migrating from VS Code](https://kiro.dev/docs/upgrade-guides/migrating-from-vscode/).
 
 ### 11.1 What Kiro provides
 
@@ -174,6 +174,17 @@ Kiro facts below come from the official documentation (checked while writing thi
 - **Hooks** are JSON files in `.kiro/hooks/` with a trigger (for example `PreToolUse`, `PostFileSave`, `Stop`), an optional matcher and a command or agent-prompt action. A `PreToolUse` hook can block tool execution unless preconditions are met.
 - **Steering** files in `.kiro/steering/` give persistent project knowledge, with inclusion modes such as `always`, `fileMatch` and `manual`. `AGENTS.md` files are also read.
 - **Powers** follow the Agent Plugins specification: a directory with `plugin.json`, optional `skills/` and optional `mcp.json`. They activate on keywords.
+- **Extensions.** Kiro IDE is built on Code OSS and uses the Open VSX extension registry. Extensions in Open VSX can be installed, subject to each extension's compatibility.
+
+### 11.1a Distribution decision
+
+The KPass IDE extension is a VS Code-compatible extension published to **[Open VSX](https://open-vsx.org)**. Open VSX is the registry Kiro installs from, so it is the primary and only planned distribution route. A `.vsix` file attached to each GitHub release covers offline or manual installs. Publishing to the Microsoft Visual Studio Marketplace is out of scope.
+
+Consequences:
+
+- The extension uses only the public VS Code extension API and no Microsoft-proprietary services.
+- Release CI packages the extension with `vsce` and publishes it with `ovsx`, using an Open VSX access token stored as a CI secret.
+- The publisher namespace on Open VSX must be claimed before the first release.
 
 ### 11.2 Stage by stage
 
@@ -212,7 +223,8 @@ ODD treats the running code and iterative feedback as the source of truth, and l
 
 ## 14. Open questions
 
-- **Extension support.** Whether Kiro IDE installs VS Code extensions, from which registry (Open VSX is assumed), and what extension APIs it exposes. Not confirmed in the official documentation checked. To verify before the extension is designed.
+- **Extension API surface.** Kiro uses Open VSX (resolved, see 11.1a). Still open: whether Kiro exposes any extension API beyond the standard VS Code API, for example to read spec or task status. Until confirmed, the extension reads and writes the `.kiro/` and `goals/` files directly.
+- **Open VSX namespace.** Which publisher namespace to claim (for example `walsen`).
 - **Spec ownership.** Whether Kiro can be configured so that `tasks.md` is derived from external files (section 11.3).
 - **Hook enforcement.** Whether a `PreToolUse` hook can reliably block writes to specific paths in every Kiro surface (IDE, CLI, Web). The hooks page lists differing availability by surface.
 - **Approval record format.** Left for the first validator.
