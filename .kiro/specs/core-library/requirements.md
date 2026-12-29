@@ -4,13 +4,13 @@
 
 Build `@kpass/core`, a TypeScript library that loads a KPass design (a directory of goal files as defined in [docs/goal-spec.md](../../../docs/goal-spec.md)), validates it against rules R1 to R13, computes which goals can run and in which waves, and runs a goal's gates with the retry and status rules from [docs/process.md](../../../docs/process.md). The CLI, GitHub Action and IDE extension will be built on this library later.
 
-**Constraints**
+### Constraints
 
 - TypeScript, Node.js 22 or later, ES modules, no runtime dependency on any editor.
 - The library never runs a gate command unless the caller asks it to.
 - Every result the library returns is plain data that can be serialized to JSON.
 
-**Non-goals**
+### Non-goals
 
 - A command-line interface, a GitHub Action, the IDE extension.
 - Writing or editing goal files, approval records or Kiro `tasks.md`.
