@@ -1,0 +1,41 @@
+id: public-api
+intent: One entry point exports the library, and CI validates this repository's own goals directory.
+tier: standard
+dependencies: [validator, resolver, gate-runner]
+interfaces:
+  consumes:
+    - name: validation-api
+      version: "1.0"
+    - name: resolver-api
+      version: "1.0"
+    - name: gate-runner-api
+      version: "1.0"
+  provides:
+    - name: core-api
+      version: "1.0"
+      contract: packages/core/contracts/core-api.d.ts
+scope:
+  - packages/core/src/index.ts
+  - packages/core/contracts/core-api.d.ts
+  - packages/core/test/api/**
+  - packages/core/scripts/validate-goals.mjs
+  - mise.toml
+  - scripts/check_goals.py
+verification:
+  - id: import-smoke
+    type: smoke
+    command: npm run build && node -e "import('@kpass/core').then(m=>{for(const f of ['loadDesign','validateDesign','resolve','runGates','transition'])if(typeof m[f]!=='function')process.exit(1)})"
+  - id: contract
+    type: contract
+    command: npm run -w @kpass/core typecheck:contract -- core-api
+  - id: own-goals-valid
+    type: integration
+    command: npm run build && node packages/core/scripts/validate-goals.mjs goals
+artifacts:
+  - name: entry
+    kind: code
+    path: packages/core/src/index.ts
+  - name: package
+    kind: package
+    path: packages/core
+status: draft

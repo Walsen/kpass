@@ -1,0 +1,16 @@
+# Design approval record for .kiro/specs/core-library (format provisional, see docs/goal-spec.md section 7)
+design: core-library
+design_commit: null        # filled in when approved
+date: null
+approvers: []              # standard goals: 1 approver; gate-runner: 2 approvers or the security domain owner
+domain_owners:
+  security: null           # proposed: Walsen
+goals:
+  toolchain: standard
+  goal-model: standard
+  fixtures: standard
+  validator: standard
+  resolver: standard
+  gate-runner: high-risk
+  public-api: standard
+status: pending

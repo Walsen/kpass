@@ -1,0 +1,18 @@
+id: fixtures
+intent: Every valid and invalid example in goal-spec.md, and the ingestion example design, exist as test fixtures.
+tier: standard
+dependencies: [toolchain]
+scope:
+  - packages/core/test/fixtures/**
+verification:
+  - id: fixtures-parse
+    type: unit
+    command: npm run -w @kpass/core test -- test/fixtures-parse
+  - id: fixtures-match-docs
+    type: review
+    reviewer: maintainer
+artifacts:
+  - name: fixtures
+    kind: document
+    path: packages/core/test/fixtures
+status: draft

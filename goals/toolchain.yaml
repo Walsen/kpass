@@ -1,0 +1,37 @@
+id: toolchain
+intent: The mise environment and Dev Container build, lint and test the workspace, locally and in CI.
+tier: standard
+scope:
+  - mise.toml
+  - .devcontainer/**
+  - package.json
+  - package-lock.json
+  - packages/core/package.json
+  - packages/core/tsconfig*.json
+  - packages/core/vitest.config.ts
+  - eslint.config.js
+  - .github/workflows/devcontainer.yml
+verification:
+  - id: clean-build
+    type: smoke
+    command: mise run build && mise run test
+  - id: lint
+    type: smoke
+    command: mise run lint
+  - id: ci-uses-devcontainer
+    type: review
+    reviewer: maintainer
+artifacts:
+  - name: environment
+    kind: infrastructure
+    path: mise.toml
+  - name: devcontainer
+    kind: infrastructure
+    path: .devcontainer
+  - name: workspace
+    kind: code
+    path: package.json
+  - name: ci
+    kind: infrastructure
+    path: .github/workflows/devcontainer.yml
+status: draft

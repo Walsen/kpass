@@ -1,0 +1,12 @@
+[tools]
+node = "22"
+uv = "latest"   # pin to a specific version once it works
+gh = "2"        # GitHub CLI; authenticate with `gh auth login` or GH_TOKEN
+
+[tasks.check-goals]
+description = "Check goals/ against the goal-spec rules"
+run = "uv run scripts/check_goals.py goals"
+
+[tasks.lint-docs]
+description = "Lint all Markdown"
+run = "npx --yes markdownlint-cli2 '**/*.md'"

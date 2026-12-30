@@ -1,0 +1,38 @@
+id: validator
+intent: A design is checked against rules R1 to R13 and every violation is reported.
+tier: standard
+dependencies: [goal-model, fixtures]
+interfaces:
+  consumes:
+    - name: goal-model
+      version: "1.0"
+  provides:
+    - name: validation-api
+      version: "1.0"
+      contract: packages/core/contracts/validation-api.d.ts
+scope:
+  - packages/core/src/validate/**
+  - packages/core/contracts/validation-api.d.ts
+  - packages/core/test/validate/**
+verification:
+  - id: unit
+    type: unit
+    command: npm run -w @kpass/core test -- test/validate/unit
+  - id: contract
+    type: contract
+    command: npm run -w @kpass/core typecheck:contract -- validation-api
+  - id: fixtures
+    type: integration
+    command: npm run -w @kpass/core test -- test/validate/fixtures
+  - id: cycles
+    type: property
+    command: npm run -w @kpass/core test -- test/validate/cycles.property
+  - id: mutation
+    type: non-functional
+    command: npm run -w @kpass/core mutation -- --mutate 'src/validate/**' --break 80
+    negative: true
+artifacts:
+  - name: validator
+    kind: code
+    path: packages/core/src/validate
+status: draft

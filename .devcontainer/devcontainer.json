@@ -1,0 +1,7 @@
+{
+  "name": "KPass",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+  "containerEnv": { "MISE_YES": "1" },
+  "postCreateCommand": "mise trust && mise install"
+}

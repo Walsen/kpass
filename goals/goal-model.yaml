@@ -1,0 +1,36 @@
+id: goal-model
+intent: Goal files load into typed data with source positions, and schema errors become diagnostics.
+tier: standard
+dependencies: [toolchain]
+interfaces:
+  provides:
+    - name: goal-model
+      version: "1.0"
+      contract: packages/core/contracts/goal-model.d.ts
+scope:
+  - schema/**
+  - packages/core/src/model/**
+  - packages/core/contracts/goal-model.d.ts
+  - packages/core/test/model/**
+verification:
+  - id: unit
+    type: unit
+    command: npm run -w @kpass/core test -- test/model
+  - id: contract
+    type: contract
+    command: npm run -w @kpass/core typecheck:contract -- goal-model
+  - id: bad-input-diagnostics
+    type: unit
+    command: npm run -w @kpass/core test -- test/model/negative
+    negative: true
+  - id: own-goals-load
+    type: unit
+    command: npm run -w @kpass/core test -- test/model/own-goals
+artifacts:
+  - name: schema
+    kind: schema
+    path: schema/goal.schema.json
+  - name: model
+    kind: code
+    path: packages/core/src/model
+status: draft
