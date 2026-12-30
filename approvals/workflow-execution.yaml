@@ -1,0 +1,11 @@
+# Design approval record for designs/workflow-execution (format provisional, see docs/goal-spec.md section 7)
+design: workflow-execution
+design_commit: 9d115fbbe8e2239d3a72a87d73b9451bb769fb01
+date: "2026-12-30"
+approvers: [Walsen]        # standard spikes: 1 approver
+domain_owners:
+  security: Walsen
+goals:
+  kiro-workflows: standard
+  feature-review: standard
+status: approved
