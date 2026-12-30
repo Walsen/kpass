@@ -193,4 +193,4 @@ approvals/
 reviews/                   # review records from feature review sessions (format provisional)
 ```
 
-The approval record format is defined when the first validator is built. Until then it follows the content described in [process.md section 5](process.md#5-the-design-gate). The review record format is defined by the feature-review spike ([process.md section 3.9](process.md#39-feature-review-sessions)). Each review record is committed by its named reviewer, never by an agent.
+The approval record format is defined when the first validator is built. Until then it follows the content described in [process.md section 5](process.md#5-the-design-gate). The review record format is defined by the feature-review spike ([process.md section 3.9](process.md#39-feature-review-sessions)). Each review record is committed by its named reviewer, never by an agent, with a verified signature or a pull-request approval from that reviewer ([process.md section 3.9](process.md#39-feature-review-sessions)).
