@@ -11,7 +11,11 @@ Choose one:
 
 Both give Node 22, uv and the GitHub CLI (`gh`). Run project tasks with `mise run <task>`, for example `mise run check-goals`.
 
-To use `gh`, authenticate once inside the environment with `gh auth login`, or export a token as `GH_TOKEN` (or `GITHUB_TOKEN`) in your shell. In the Dev Container, `gh auth login` stores the token in the container's home directory, so you repeat it after the container is rebuilt. Never commit tokens or put them in `.devcontainer/` or `mise.toml`.
+To use `gh`, authenticate once inside the environment with `gh auth login`, or export a token as `GH_TOKEN` (or `GITHUB_TOKEN`) in your shell.
+
+In the Dev Container, the simplest option is to pass a token from the host. `.devcontainer/devcontainer.json` copies the host's `GH_TOKEN` into the container, so export it in the host shell before you open the container, for example `export GH_TOKEN=$(gh auth token)`. A fine-grained token limited to this repository is safer than your full `gh` login token. If `GH_TOKEN` is not set on the host, the container gets an empty `GH_TOKEN` and `gh` uses the credentials from `gh auth login` instead. `gh auth login` inside the container stores the token in the container's home directory, so you repeat it after the container is rebuilt.
+
+Never commit tokens or put them in `.devcontainer/` or `mise.toml`.
 
 ## Rules
 

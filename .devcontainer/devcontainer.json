@@ -3,5 +3,6 @@
   "build": { "dockerfile": "Dockerfile" },
   "remoteUser": "vscode",
   "containerEnv": { "MISE_YES": "1" },
+  "remoteEnv": { "GH_TOKEN": "${localEnv:GH_TOKEN}" },
   "postCreateCommand": "mise trust && mise install"
 }
