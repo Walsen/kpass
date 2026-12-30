@@ -15,7 +15,7 @@ Each item is one table row with these columns:
 | Depends on | Items that must be done first. |
 | Link | The spec, goal, spike or section that carries the item. |
 
-A dropped item stays in the table with the reason, like a rejected amendment ([process.md section 7](process.md#7-change-control-and-amendments)).
+A dropped item stays in the table, and its Item cell ends with "Dropped:" and the reason, like a rejected amendment ([process.md section 7](process.md#7-change-control-and-amendments)).
 
 ## Items
 
@@ -33,3 +33,4 @@ A dropped item stays in the table with the reason, like a rejected amendment ([p
 | B-010 | Kiro IDE extension, which could host the feature review UI (README roadmap item 3). | tool | proposed | B-009 | |
 | B-011 | Run `check-goals` in CI for every design directory, not only `goals/`. | tool | proposed | | |
 | B-012 | Open questions in the process. | question | proposed | | [process.md section 14](process.md#14-open-questions) |
+| B-013 | Deterministic scope check: CI compares each goal's diff with its `scope` and fails on files outside it. | tool | proposed | | [process.md section 3.8](process.md#38-goal-execution-loop) |

@@ -1,5 +1,7 @@
-# Spike for backlog item B-004. The decision and the review record schema are
-# the spike's deliverables; they do not exist yet.
+# Spike for backlog item B-004. The sample UI and API are built on a throwaway
+# branch and their code is discarded (docs/process.md section 8). The decision
+# and the review record schema are the spike's deliverables; they do not exist
+# yet.
 id: feature-review
 kind: spike
 intent: Decide how a feature review session starts a local preview and records change requests.
@@ -15,6 +17,9 @@ question: >-
   to the emulator?
 timebox: 3d
 dependencies: []
+scope:
+  - designs/workflow-execution/**
+  - docs/decisions/feature-review.md
 verification:
   - id: decision-review
     type: review
