@@ -10,11 +10,12 @@ question: >-
   workflow recipe, with the default agent roles as custom agents: can the loop
   exit on the gate runner's exit code, can one workflow run per goal start in
   parallel (or do they nest, or must one run use one branch per goal in a
-  wave), which Kiro clients and accounts have Workflows, and what does one goal
-  cost in tokens compared with a single session?
+  wave), which Kiro clients and accounts have Workflows, what a wait step's
+  idleTimeoutSec does to a pending test review or review gate that takes days,
+  and what does one goal cost in tokens compared with a single session?
 timebox: 2d
 scope:
-  - designs/workflow-execution/**
+  - designs/workflow-execution/examples/**
   - docs/decisions/kiro-workflows.md
   - .kiro/workflows/**
   - .kiro/agents/**

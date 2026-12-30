@@ -10,7 +10,8 @@ question: >-
   For one sample web UI and one sample HTTP API: can a local preview show each
   UI component separately and give an API client built from the interface
   contract, using existing tools; can comments be captured per component or
-  endpoint into a review record that agents can read but not edit; can 2 or 3
+  endpoint into a review record that agents can read but not edit, and that
+  lists the expected targets from the approved design; can 2 or 3
   alternative designs of one component be shown side by side; and, for AWS
   projects, which AWS operations used by the sample work on AWS Emulator, and
   can its infrastructure as code (CloudFormation, CDK or Terraform) be deployed
@@ -18,7 +19,7 @@ question: >-
 timebox: 3d
 dependencies: []
 scope:
-  - designs/workflow-execution/**
+  - designs/workflow-execution/contracts/**
   - docs/decisions/feature-review.md
 verification:
   - id: decision-review
