@@ -48,6 +48,7 @@ Do not start any task until the design approval record `approvals/core-library.y
 - [ ] 7. `public-api`: entry point and self-validation in CI
   - Depends on: 4, 5, 6
   - Export the five functions and their types from `src/index.ts`.
-  - Add `scripts/validate-goals.mjs` and a CI step that validates `goals/` with the built library. Remove `scripts/check_goals.py` after this passes.
+  - Add `packages/core/scripts/validate-goals.mjs`, which validates `goals/` with the built library.
+  - After `own-goals-valid` passes, change the `check-goals` task in `mise.toml` to run `npm run build && node packages/core/scripts/validate-goals.mjs goals`, and delete `scripts/check_goals.py`. CI keeps its existing `mise run check-goals` step in `.github/workflows/devcontainer.yml`, so it now validates `goals/` with the library.
   - Gates: `import-smoke`, `contract`, `own-goals-valid`.
   - _Requirements: 5.1, 5.2, 5.3_

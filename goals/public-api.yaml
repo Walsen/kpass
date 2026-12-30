@@ -19,7 +19,8 @@ scope:
   - packages/core/contracts/core-api.d.ts
   - packages/core/test/api/**
   - packages/core/scripts/validate-goals.mjs
-  - .github/workflows/ci.yml
+  - mise.toml
+  - scripts/check_goals.py
 verification:
   - id: import-smoke
     type: smoke

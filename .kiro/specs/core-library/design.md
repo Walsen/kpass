@@ -7,10 +7,15 @@ Status: **draft, awaiting the design gate.** Nothing in this spec is implemented
 ```text
 mise.toml                 # tool versions (Node 22, uv) and tasks
 .devcontainer/            # Dev Container image built from mise.toml
-scripts/check_goals.py    # interim goal checker, run with uv
+scripts/check_goals.py    # interim goal checker, run with uv; removed by public-api
+.github/workflows/
+  devcontainer.yml        # CI: builds the Dev Container and runs mise tasks in it
 package.json              # npm workspaces root
 packages/core/
   package.json            # @kpass/core
+  contracts/              # interface declarations (section 5)
+  scripts/
+    validate-goals.mjs    # validates goals/ with the built library
   src/
     model/                # types, JSON Schema, YAML loader
     validate/             # rules R1 to R13
@@ -190,7 +195,7 @@ With the default `retries: 3`, the fourth consecutive failure blocks the goal. T
 
 ## 7. Verification sets
 
-The exact commands are in the goal files. Gate commands run through mise tasks, on the host or in the Dev Container. CI runs them in the Dev Container. Summary:
+The exact commands are in the goal files. The `toolchain` gates call `mise run` tasks. All other gates call npm scripts directly (for example `npm run -w @kpass/core test`), using the Node version that mise provides. Gates run on the host or in the Dev Container, and CI runs them in the Dev Container. Summary:
 
 | Goal | Gates |
 |---|---|
@@ -217,7 +222,7 @@ Writing this design surfaced two gaps in goal-spec.md. They are proposed here an
 
 ## 10. Open questions for the design gate
 
-- **Interim checker.** `scripts/check_goals.py` checks most rules on `goals/` until the `validator` goal is done. CI runs it in the Dev Container. It is removed when `public-api` passes.
+- **Interim checker.** `scripts/check_goals.py` checks most rules on `goals/` until the `validator` goal is done. CI runs it in the Dev Container through `mise run check-goals`. When `own-goals-valid` passes, `public-api` points the `check-goals` task at `packages/core/scripts/validate-goals.mjs` and deletes the interim checker.
 - **Container isolation for gates.** The Dev Container could also isolate `gate-runner` commands from host secrets. Proposal: decide this at the `gate-runner` design review, not in milestone 1.
 - **uv version.** `mise.toml` uses `uv = "latest"`. Pin it after the first green CI run.
 

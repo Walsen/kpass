@@ -10,7 +10,7 @@ scope:
   - packages/core/tsconfig*.json
   - packages/core/vitest.config.ts
   - eslint.config.js
-  - .github/workflows/ci.yml
+  - .github/workflows/devcontainer.yml
 verification:
   - id: clean-build
     type: smoke
@@ -33,5 +33,5 @@ artifacts:
     path: package.json
   - name: ci
     kind: infrastructure
-    path: .github/workflows/ci.yml
+    path: .github/workflows/devcontainer.yml
 status: draft
