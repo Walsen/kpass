@@ -1,9 +1,9 @@
 id: toolchain
-intent: The devbox environment builds, lints and tests the workspace, locally and in CI.
+intent: The mise environment and Dev Container build, lint and test the workspace, locally and in CI.
 tier: standard
 scope:
-  - devbox.json
-  - devbox.lock
+  - mise.toml
+  - .devcontainer/**
   - package.json
   - package-lock.json
   - packages/core/package.json
@@ -14,17 +14,20 @@ scope:
 verification:
   - id: clean-build
     type: smoke
-    command: devbox run -- npm ci && devbox run -- npm run build && devbox run -- npm test
+    command: mise run build && mise run test
   - id: lint
     type: smoke
-    command: devbox run -- npm run lint
-  - id: ci-uses-devbox
+    command: mise run lint
+  - id: ci-uses-devcontainer
     type: review
     reviewer: maintainer
 artifacts:
   - name: environment
     kind: infrastructure
-    path: devbox.json
+    path: mise.toml
+  - name: devcontainer
+    kind: infrastructure
+    path: .devcontainer
   - name: workspace
     kind: code
     path: package.json

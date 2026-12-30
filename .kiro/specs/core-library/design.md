@@ -5,7 +5,8 @@ Status: **draft, awaiting the design gate.** Nothing in this spec is implemented
 ## 1. Repository layout
 
 ```text
-devbox.json               # development environment (Node 22, uv)
+mise.toml                 # tool versions (Node 22, uv) and tasks
+.devcontainer/            # Dev Container image built from mise.toml
 scripts/check_goals.py    # interim goal checker, run with uv
 package.json              # npm workspaces root
 packages/core/
@@ -33,7 +34,7 @@ approvals/                # design approval records
 | Mutation testing | StrykerJS on `validate/` and `resolve/` | None | Process section 9 asks for negative checks that fail on broken implementations. |
 | Process execution | `node:child_process.spawn` with `shell: true` for the gate command only, a new process group, and kill of the group on timeout | `execa` | Fewer dependencies. Killing the process group is required for Requirement 4.2. |
 | Package layout | npm workspaces with `packages/core` | Single package | The CLI and extension will be added as sibling packages. |
-| Development environment | devbox (`devbox.json`), used locally and in CI through `jetify-com/devbox-install-action` | nvm or Volta plus a CI Node matrix | One pinned environment for contributors, agents and CI. See `.kiro/steering/tooling.md`. |
+| Development environment | mise (`mise.toml`) for tool versions and tasks, plus a Dev Container built from it. CI builds the container with `devcontainers/ci` and runs `mise run` tasks inside it | devbox; devbox with Dagger; Nix flakes | Kiro IDE has Dev Containers built in. mise works with or without a container, so agents in sandboxes without Docker can still run gates. One version file. See `.kiro/steering/tooling.md`. |
 | Python tooling | uv, with PEP 723 inline dependencies | pip and virtualenv | No setup step. Used only for the interim goal checker so far. |
 
 ## 3. Goal DAG
@@ -72,7 +73,7 @@ flowchart TD
 
 | Goal | Tier | Intent | Provides |
 |---|---|---|---|
-| `toolchain` | standard | The devbox environment builds, lints and tests the workspace, locally and in CI. | none |
+| `toolchain` | standard | The mise environment and Dev Container build, lint and test the workspace, locally and in CI. | none |
 | `goal-model` | standard | Goal files load into typed data with source positions, and schema errors become diagnostics. | `goal-model` 1.0 |
 | `fixtures` | standard | Every valid and invalid example in goal-spec.md, and the ingestion example design, exist as test fixtures. | none (consumed as files, see below) |
 | `validator` | standard | A design is checked against R1 to R13 and every violation is reported. | `validation-api` 1.0 |
@@ -189,11 +190,11 @@ With the default `retries: 3`, the fourth consecutive failure blocks the goal. T
 
 ## 7. Verification sets
 
-The exact commands are in the goal files. Gate commands run inside the devbox environment (`devbox shell` locally, the devbox action in CI). Summary:
+The exact commands are in the goal files. Gate commands run through mise tasks, on the host or in the Dev Container. CI runs them in the Dev Container. Summary:
 
 | Goal | Gates |
 |---|---|
-| `toolchain` | smoke: clean install, build and an empty test pass inside devbox; lint passes; review: CI installs the environment with devbox and runs the same scripts. |
+| `toolchain` | smoke: build and an empty test pass with `mise run`; lint passes; review: CI builds the Dev Container and runs the same mise tasks. |
 | `goal-model` | unit: loader and defaults; contract: `goal-model` declarations type-check; negative: malformed YAML and schema violations produce diagnostics with correct lines; unit: every goal file in `goals/` loads without diagnostics. |
 | `fixtures` | unit: every fixture loads as YAML; review: fixtures match goal-spec.md sections 4 to 6 and example-ingestion.md section 2, checked by the maintainer. |
 | `validator` | unit; contract: `validation-api` declarations; integration: each invalid fixture yields exactly its rule and each valid fixture yields none; property: cycle detection agrees with a reference topological sort on random graphs; non-functional (negative): mutation score of at least 80 percent on `validate/`. |
@@ -216,8 +217,9 @@ Writing this design surfaced two gaps in goal-spec.md. They are proposed here an
 
 ## 10. Open questions for the design gate
 
-- **Interim checker.** `scripts/check_goals.py` checks most rules on `goals/` until the `validator` goal is done. It is not wired into CI. Proposal: add it to CI now and remove it when `public-api` passes.
-- **devbox lock file.** `devbox.lock` must be generated with `devbox install` on a machine with devbox, then committed. It could not be generated in the environment that drafted this spec.
+- **Interim checker.** `scripts/check_goals.py` checks most rules on `goals/` until the `validator` goal is done. CI runs it in the Dev Container. It is removed when `public-api` passes.
+- **Container isolation for gates.** The Dev Container could also isolate `gate-runner` commands from host secrets. Proposal: decide this at the `gate-runner` design review, not in milestone 1.
+- **uv version.** `mise.toml` uses `uv = "latest"`. Pin it after the first green CI run.
 
 - **Package name.** `@kpass/core` assumes the `kpass` npm scope. It stays `private: true` until a name is chosen.
 - **Security domain owner.** Who is named for `gate-runner`? The default proposal is the repository owner, `Walsen`.

@@ -1,0 +1,11 @@
+[tools]
+node = "22"
+uv = "latest"   # pin to a specific version once it works
+
+[tasks.check-goals]
+description = "Check goals/ against the goal-spec rules"
+run = "uv run scripts/check_goals.py goals"
+
+[tasks.lint-docs]
+description = "Lint all Markdown"
+run = "npx --yes markdownlint-cli2 '**/*.md'"

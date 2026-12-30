@@ -4,11 +4,11 @@ Each top-level task is one goal from [design.md](design.md) and its file in [`go
 
 Do not start any task until the design approval record `approvals/core-library.yaml` has status `approved`.
 
-- [ ] 1. `toolchain`: devbox environment, npm workspace and CI
-  - Add `devbox.lock` (run `devbox install`), root `package.json` with workspaces, `packages/core` with TypeScript, Vitest, fast-check, ESLint.
-  - Add `.github/workflows/ci.yml` that installs devbox with `jetify-com/devbox-install-action` and runs build, lint and test.
-  - Add npm scripts used by later gates: `test`, `build`, `lint`, `typecheck:contract`, `mutation`.
-  - Gates: `clean-build`, `lint`, `ci-uses-devbox` (review).
+- [ ] 1. `toolchain`: mise tasks, Dev Container, npm workspace and CI
+  - Add root `package.json` with workspaces, `packages/core` with TypeScript, Vitest, fast-check, ESLint.
+  - Add `build`, `test` and `lint` tasks to `mise.toml` that call the npm scripts, and npm scripts used by later gates: `typecheck:contract`, `mutation`.
+  - Extend `.github/workflows/devcontainer.yml` to run build, lint and test in the Dev Container.
+  - Gates: `clean-build`, `lint`, `ci-uses-devcontainer` (review).
   - _Requirements: 5.2_
 
 - [ ] 2. `goal-model`: schema, types and loader
