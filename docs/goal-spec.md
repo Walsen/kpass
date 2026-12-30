@@ -18,7 +18,7 @@ A design is a directory of goal files, one YAML file per goal, for example `goal
 | `scope` | list of path globs | no | Files the goal may change. Changes outside it need an amendment. |
 | `verification` | list of gates | yes, at least one | See 1.2. |
 | `artifacts` | list of artifacts | yes, at least one | See 1.3. |
-| `retries` | integer 0 to 10 | no (default 3) | Maximum implementation retries after a gate failure. |
+| `retries` | integer 0 to 10 | no (default 3) | Maximum implementation retries after a gate failure. It also caps the execution loop: at most `retries` + 1 attempts (see [process.md section 3.8](process.md#38-goal-execution-loop)). |
 | `status` | enum | no (default `draft`) | `draft`, `approved`, `in-progress`, `passed`, `blocked`, `cancelled`. |
 | `question` | string | for spikes | The question the spike must answer. |
 | `timebox` | duration string such as `2d` | for spikes | Time limit for the spike. |
@@ -41,7 +41,7 @@ A goal that lists an interface under `consumes` refers to it by `name` and `vers
 | `type` | enum | yes | `smoke`, `unit`, `property`, `contract`, `integration`, `data`, `infrastructure`, `non-functional` or `review`. |
 | `command` | string | for every type except `review` | A command that exits 0 on pass and non-zero on fail. Runs from the repository root. |
 | `timeout` | duration | no (default `10m`) | Time limit for the command. |
-| `reviewer` | string | for `review` | A named person or role who gives the pass or fail decision. |
+| `reviewer` | string | for `review` | A named person or role who gives the pass or fail decision. The review can be conducted as a feature review session ([process.md section 3.9](process.md#39-feature-review-sessions)). |
 | `negative` | boolean | no (default `false`) | Marks a gate that is meant to fail on a known-bad input and pass only when it does. See [process.md section 9](process.md#9-gate-quality). |
 
 ### 1.3 Artifact
@@ -64,7 +64,7 @@ A goal that lists an interface under `consumes` refers to it by `name` and `vers
 | `data` | Migrations apply and reverse, and data stays consistent. | `./scripts/migrate-up-down-check.sh` |
 | `infrastructure` | Infrastructure code is valid, policy compliant and creates a working environment. | `terraform validate && terraform plan -detailed-exitcode` |
 | `non-functional` | Performance, security and observability requirements hold. | `k6 run load/ingest.js --threshold p95<200` |
-| `review` | A person confirms something no command can check. | (none, uses `reviewer`) |
+| `review` | A person confirms something no command can check, for example in a feature review session. | (none, uses `reviewer`) |
 
 The commands are examples. A real gate uses the tools of the project.
 
@@ -190,6 +190,7 @@ contracts/
   idempotency-api.yaml
 approvals/
   design-approval.yaml     # approval record: design commit, approvers, date, tiers
+reviews/                   # review records from feature review sessions (format provisional)
 ```
 
-The approval record format is defined when the first validator is built. Until then it follows the content described in [process.md section 5](process.md#5-the-design-gate).
+The approval record format is defined when the first validator is built. Until then it follows the content described in [process.md section 5](process.md#5-the-design-gate). The review record format is defined by the feature-review spike ([process.md section 3.9](process.md#39-feature-review-sessions)). Each review record is committed by its named reviewer, never by an agent, with a verified signature or a pull-request approval from that reviewer ([process.md section 3.9](process.md#39-feature-review-sessions)).
