@@ -77,7 +77,7 @@ Execution starts with every goal that has no unmet dependencies.
 When a goal's work is complete, its verification set runs.
 
 - **All gates pass:** the goal is marked passed, and its artifacts are recorded.
-- **Any gate fails:** the agent may retry the implementation, up to **N attempts** (default N = 3, set per goal or per project).
+- **Any gate fails:** the agent may retry the implementation, up to **N retries** after the first attempt (default N = 3, set per goal or per project with the goal's `retries` field). A goal therefore runs at most N + 1 attempts and blocks on failure N + 1.
 - **Retries exhausted:** the goal becomes **blocked**. A person decides: fix the cause, amend the goal under section 7, split the goal, or cancel it. Dependents of a blocked goal wait.
 
 During retries the agent may change only the implementation. It cannot edit the gates, the interfaces or the dependencies of the goal.
@@ -98,29 +98,37 @@ The default agent roles are listed below. A project may replace them or add its 
 
 | Role | Job | Writes |
 |---|---|---|
-| **organizer** | Starts a loop for each unblocked goal, tracks goal status, and routes blocked goals to a person. | Goal status only. Never code or gates. |
-| **developer** | Implements the goal within its scope. | Implementation files in the goal's scope. Never the test code behind gates, `goals/` or `approvals/`. |
-| **tester** | Writes the test code behind the approved gates, before the developer's first attempt, in a separate step. | Test files only. |
-| **design-watcher** | Checks the diff against the approved DAG, interfaces and scope. | Findings only. |
+| **organizer** | Starts a loop for each unblocked goal, starts feature review sessions, reads the goal status that the gate runner sets (section 11.2), and routes blocked goals to a person. | Nothing in the repository. Never code, gates, goal status or review records. |
+| **developer** | Implements the goal within its scope. | Implementation files in the goal's scope. Never the test code behind gates, `goals/`, `approvals/` or `reviews/`. |
+| **tester** | Writes the test code behind the approved gates, before the developer's first attempt, in a separate step. A person reviews it before the developer starts (see "Test review" below). | Test files only. |
+| **design-watcher** | Checks the diff against the approved DAG, interfaces and scope. Scope is not yet checked by a gate (see "Scope" below). | Findings only. |
 | **security-enforcer** | Checks security-relevant changes, such as secrets, command execution and network exposure. Runs on every goal with the `security` domain. | Findings only. |
 | **goal-alignment** | Checks the result against the goal's intent and the final goal, and flags drift. | Findings only. |
 
 Rules for the loop:
 
-- **Loop criterion.** The loop ends when the gate runner reports the result of the verification set. It never ends because an agent says it is done. Prose acceptance criteria, whether written by a person or by the agent that drafted the requirements, become gates during decomposition and are approved at the design gate like any other gate. A criterion written by an agent gets no shortcut (principle 3).
-- **Order inside one attempt.** The tester runs first (on the first attempt only, or when an approved amendment adds a gate), then the developer, then the gate runner, then the reviewer roles. If gates fail, the next attempt starts with the gate results and the reviewer findings as input.
+- **Loop criterion.** The loop ends when the gate runner reports that every gate in the verification set passed, including accepted `review` gates, or when the cap is reached. It never ends because an agent says it is done. Prose acceptance criteria, whether written by a person or by the agent that drafted the requirements, become gates during decomposition and are approved at the design gate like any other gate. A criterion written by an agent gets no shortcut (principle 3).
+- **Order inside one attempt.** The tester runs first (on the first attempt only, or when an approved amendment adds a gate), followed by the test review. Then come the developer, the gate runner and the reviewer roles. If the automated gates pass and a `review` gate is pending, the gate runner reports `pending-review`. The attempt stays open and the loop waits until the reviewer decides, for example in a feature review session (section 3.9). An accept passes the gate. A rejection fails the attempt. If any gate fails, the next attempt starts with the gate results, the reviewer findings and any change requests as input.
+- **Test review.** Before the developer's first attempt, a person reviews the tester's commit under the goal's tier (section 6): one approver for a standard goal, and the high-risk approvers or domain owner for a high-risk goal. The reviewer checks that the tests implement the approved gates and do not weaken them. The tests should fail against the unimplemented goal, and that run is shown with the commit. The same review applies when an approved amendment adds a gate.
 - **Cap.** The loop runs at most `retries` + 1 attempts ([goal-spec.md](goal-spec.md) field `retries`). When they are used up, the goal is blocked (section 3.5).
 - **Findings are not approvals.** Reviewer roles produce findings and never approve. A finding fails an attempt only through a gate. Otherwise it is input to the next attempt or to a person. Human `review` gates and tier approvals (section 6) still apply, and a high-risk goal still needs its approvers or domain owner.
-- **Tests are part of the gate.** Test code written by the tester belongs to the gate. After the first attempt, a change to it follows "No gate-only fixes" (section 9) and section 7. Negative checks and mutation testing (section 9) guard against weak tests.
+- **Tests are part of the gate.** Test code written by the tester belongs to the gate once the test review accepts it. After that, a change to it follows "No gate-only fixes" (section 9) and section 7. Negative checks and mutation testing (section 9) add protection against weak tests where a goal has them.
+- **Scope.** No gate checks the diff against the goal's `scope` yet. Until a deterministic check exists in CI ([backlog](backlog.md) item B-013), the design-watcher's scope findings go to the person who reviews the goal's pull request, and that person rejects a diff outside the scope (section 4).
 - **Permissions are a convenience.** Agent permission settings help, but enforcement stays in CI and repository rules (section 11.3).
 
 ### 3.9 Feature review sessions
 
 A feature review session lets a person see and try the current progress of a goal before it passes, instead of reading only a diff. It is how a `review` gate is conducted when the goal produces something that runs. It adds no gate type and does not replace automated gates: rule R13 in [goal-spec.md](goal-spec.md#3-validation-rules) still applies.
 
-**When.** After the goal's automated gates pass in an attempt, the organizer starts a session for each pending `review` gate whose goal has a runnable artifact.
+**When.** After the goal's automated gates pass in an attempt, the gate runner reports `pending-review`, and the organizer starts a session for each pending `review` gate whose goal has a runnable artifact. The loop waits for the outcome (section 3.8). A person may also start a preview of work in progress at any time. Comments made there are input to the next attempt and do not decide a gate.
 
-**What runs.** Everything runs locally. Nothing is deployed, and no production data or credentials are used.
+**What runs.** Everything runs locally. Nothing is deployed, and no production data or credentials are used. The session runs code that agents wrote, so these rules apply:
+
+- The preview server and the API client listen on loopback (`127.0.0.1`) only.
+- The session environment sets every endpoint and credential the code needs explicitly, and passes no ambient secrets. For AWS projects, it sets the emulator's endpoint URL and credentials and clears ambient AWS credentials, such as `AWS_PROFILE`, the access key variables and the shared credentials file, so a missing endpoint override fails instead of reaching real AWS.
+- Where the project has a Dev Container or another sandbox, the session runs inside it.
+
+What the session shows:
 
 - **User interfaces:** a local server that shows each UI component on its own (for example in a component catalog), as well as the assembled page.
 - **Backends:** the server, plus an in-place API client built from the goal's interface contract, so the reviewer can send requests and see the responses.
@@ -132,16 +140,18 @@ A feature review session lets a person see and try the current progress of a goa
 - comment with a requested change;
 - ask for alternative designs (2 or 3, default 2).
 
-**Change requests.** Each comment is a change request. It is recorded in a review record with the goal id, commit, gate id, target (component or endpoint), kind (`change`, `alternatives` or `accept`), text, reviewer and timestamp. The record format is provisional and is defined by the feature-review spike ([backlog](backlog.md) item B-008). Agents read review records. They never write or edit them.
+**Change requests.** Each comment is a change request. It is recorded in a review record with the goal id, commit, gate id, target (component or endpoint), kind (`change`, `alternatives` or `accept`), text, reviewer and timestamp. The record format is provisional and is defined by the feature-review spike ([backlog](backlog.md) item B-008).
 
-**Outcome.** The review gate passes only when the named reviewer accepts. Otherwise it fails with its change requests, which are routed as follows.
+**Protecting review records.** A review record decides a gate, so it is protected like a gate. Records live in `reviews/`. Agents, including the organizer, read review records and never write, edit or commit them. The named reviewer commits each record: a tool may write the file on the reviewer's machine, but the reviewer makes the commit. CODEOWNERS on `reviews/**` and a CI check that the record's author matches its `reviewer` enforce this (section 11.2). Agent permission rules also deny writes there (section 11.4), as a convenience.
+
+**Outcome.** The review gate passes only when the named reviewer has accepted every component and endpoint shown in the session. Otherwise it fails with its change requests, which are routed as follows.
 
 | Change request | Route |
 |---|---|
 | Within the goal's intent, scope, interfaces and gates (for example spacing, wording, an error message). | The next attempt of the execution loop, with the change requests as input. It counts as one attempt against `retries`. |
 | Needs a new or stricter check. | The tester proposes a gate through an amendment (section 7). The gate is not added in the same change as the implementation. |
 | Changes the intent, an interface, the scope or a gate. | An amendment (section 7), or a new goal through the feedback loop (section 3.7). |
-| Alternative designs. | The developer builds 2 or 3 variants of that component or endpoint within the goal's scope. The session shows them side by side, the reviewer picks one, and the pick is recorded. The other variants are discarded, like spike code (section 8). The round counts as one attempt. |
+| Alternative designs. | The developer builds 2 or 3 variants of that component or endpoint within the goal's scope. Every variant keeps the approved interface contract: for an endpoint, the same request and response shapes, with variants only in what those shapes allow, such as message wording or default values. An alternative that would change the contract goes to the amendment row above. The session shows the variants side by side, the reviewer picks one, and the pick is recorded. The other variants are discarded, like spike code (section 8). The round counts as one attempt. |
 
 Retries and alternatives rounds share the same cap. Long design iteration on one goal therefore ends in the blocked state, and a person decides whether to split the goal or turn the open design question into a spike.
 
@@ -255,7 +265,7 @@ Consequences:
 | Goal DAG and parallel execution | The task dependency graph and wave execution in `tasks.md`. Each goal maps to a task. Each goal's execution loop can run as a Kiro Workflow (section 11.4), while `tasks.md` waves remain the current mapping. | Deriving `tasks.md` from the goal DAG, and starting goals when dependencies pass their gates. |
 | Gates | Commands run by CI, and optionally by hooks (`PostFileSave`, `Stop`). Steering tells the agent which gate commands to run. | A gate runner that records results, applies the retry limit and sets the goal status. |
 | Feature review session | A local preview and API client started by hand. AWS Emulator for projects that use AWS (section 11.5). | Starting the preview, showing components and endpoints, and recording change requests ([backlog](backlog.md)). |
-| Agents cannot edit gates | A `PreToolUse` hook that blocks writes to `goals/**` and gate files during execution, and CODEOWNERS on those paths. | A uniform check that compares the approved design with the working tree. |
+| Agents cannot edit gates | A `PreToolUse` hook that blocks writes to `goals/**`, gate files and `reviews/**` during execution, and CODEOWNERS on those paths. | A uniform check that compares the approved design with the working tree, and a CI check that each review record is committed by its named reviewer (section 3.9). |
 | Amendments | A pull request that changes only spec files, reviewed under the goal's tier. | Tooling that links the amendment to the affected goals and re-runs them. |
 | Assembly, CI, deploy | GitHub Actions or another CI system. | An Action that validates the design and reports the status of every goal. |
 | Guidance to the agent | Steering files (for example one with `inclusion: fileMatch` on `goals/**`) and a Power that bundles skills and an MCP server. | The Power and the MCP server themselves. |
@@ -292,14 +302,14 @@ Proposed mapping:
 | Attempt | One iteration of a loop node. |
 | Loop exit | Evidence from the gate runner result, not an agent's claim. |
 | Cap | `maxIterations` set from the goal's `retries` + 1. |
-| Human `review` gate | A wait step, or a pause for the reviewer. |
+| Test review and human `review` gate | A wait step, or a pause for the reviewer. The run stays inside the current iteration while a gate is `pending-review` (section 3.8). |
 | Independence (section 9) | Tester and developer in separate steps, each with fresh context. |
 
 Rules:
 
 - Kiro's plan approval for a workflow is not the design gate. The design gate must already be recorded before the run starts.
 - Recipe and agent files are reviewed like code.
-- Agent permission rules are a convenience: deny `fs_write` on `goals/**` and `approvals/**` for every role, and allow only test paths for the tester. Agent configs run in the user's session, so CI enforces the rules (section 11.3).
+- Agent permission rules are a convenience: deny `fs_write` on `goals/**`, `approvals/**` and `reviews/**` for every role, and allow only test paths for the tester. Agent configs run in the user's session, so CI enforces the rules (section 11.3).
 
 Not yet verified. The kiro-workflows spike ([backlog](backlog.md) item B-003) answers these:
 
@@ -325,13 +335,14 @@ What AWS Emulator provides:
 How KPass uses it, for projects that call AWS:
 
 - `integration` gates and feature review sessions (section 3.9) point the AWS SDK and CLI at a local emulator, so agents test AWS code without account access.
-- Each execution loop gets its own emulator (own port and state), so parallel goals do not collide. CI starts the emulator in the job.
+- Each gate run starts a fresh emulator (own port, keys and state) and stops it when the run ends, so state from an earlier gate or attempt cannot change the result, and parallel goals do not collide. Each feature review session also gets its own emulator. CI starts the emulator in the job.
+- The gate or session environment sets the emulator's endpoint URL and credentials explicitly and clears ambient AWS credentials (section 3.9), so code that misses the endpoint override fails instead of calling real AWS with someone's credentials.
 
 Limits that keep gates honest:
 
-- The emulator does not replace testing security settings on AWS. A high-risk goal with the `security` domain keeps a gate or review against real AWS settings.
+- The emulator does not replace testing security settings on AWS. A high-risk goal with the `security` domain keeps a gate or review against real AWS settings. It runs as a post-deploy check after assembly (section 3.6), in the environment CI deploys to, not inside the execution loop, because agents have no account access and sessions deploy nothing.
 - Fidelity varies by service. The goal's design lists the AWS operations it relies on and checks them against the fidelity report (or the `aws-emulator` skill) at the design gate.
-- State is in memory, so each gate run starts clean. This fits reproducible gates (section 4).
+- State is in memory and lost when the emulator stops, so a fresh emulator per gate run starts clean. This fits reproducible gates (section 4).
 - Telemetry is on by default. Each project decides whether to turn it off and documents the choice.
 
 Open: the pages read do not say whether infrastructure as code (CloudFormation, CDK, Terraform) can be deployed to the emulator. Until the feature-review spike ([backlog](backlog.md) item B-004) answers it, `infrastructure` gates do not depend on the emulator.
