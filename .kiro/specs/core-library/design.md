@@ -5,7 +5,7 @@ Status: **draft, awaiting the design gate.** Nothing in this spec is implemented
 ## 1. Repository layout
 
 ```text
-mise.toml                 # tool versions (Node 22, uv) and tasks
+mise.toml                 # tool versions (Node 22, uv, gh) and tasks
 .devcontainer/            # Dev Container image built from mise.toml
 scripts/check_goals.py    # interim goal checker, run with uv; removed by public-api
 .github/workflows/

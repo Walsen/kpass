@@ -9,7 +9,9 @@ Choose one:
 - **Dev Container (recommended in Kiro IDE).** Start a container engine (Docker Desktop, OrbStack or Podman), open the repository and run "Dev Containers: Reopen in Container".
 - **On the host.** Install [mise](https://mise.jdx.dev), add `eval "$(mise activate zsh)"` (or `bash`) to your shell profile, then run `mise trust && mise install` in the repository. If tools are not found, run `mise doctor`.
 
-Both give Node 22 and uv. Run project tasks with `mise run <task>`, for example `mise run check-goals`.
+Both give Node 22, uv and the GitHub CLI (`gh`). Run project tasks with `mise run <task>`, for example `mise run check-goals`.
+
+To use `gh`, authenticate once inside the environment with `gh auth login`, or export a token as `GH_TOKEN` (or `GITHUB_TOKEN`) in your shell. In the Dev Container, `gh auth login` stores the token in the container's home directory, so you repeat it after the container is rebuilt. Never commit tokens or put them in `.devcontainer/` or `mise.toml`.
 
 ## Rules
 

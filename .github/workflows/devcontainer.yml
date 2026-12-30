@@ -20,4 +20,5 @@ jobs:
           runCmd: |
             node -v
             uv --version
+            gh --version
             mise run check-goals
