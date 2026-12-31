@@ -21,9 +21,9 @@ A dropped item stays in the table, and its Item cell ends with "Dropped:" and th
 
 | ID | Item | Kind | Status | Depends on | Link |
 |---|---|---|---|---|---|
-| B-001 | Core library milestone 1. Design approval is pending in the approval record pull request. | tool | in review | | [requirements.md](../.kiro/specs/core-library/requirements.md) |
-| B-002 | Process amendment: execution model and feature review sessions, in `process.md` and `goal-spec.md`. | process | in review | | [process.md section 3.8](process.md#38-goal-execution-loop) |
-| B-003 | Spike `kiro-workflows`: run one goal end to end through a Kiro Workflow recipe. | spike | proposed | B-002 | [kiro-workflows.yaml](../designs/workflow-execution/kiro-workflows.yaml) |
+| B-001 | Core library milestone 1. The design is approved (approval record merged in PR #9). Task 1, goal `toolchain`, has not started; it runs through spike `kiro-workflows` (B-003). | tool | ready | | [requirements.md](../.kiro/specs/core-library/requirements.md) |
+| B-002 | Process amendment: execution model and feature review sessions, in `process.md` and `goal-spec.md`. Merged in PR #10. | process | done | | [process.md section 3.8](process.md#38-goal-execution-loop) |
+| B-003 | Spike `kiro-workflows`: run one goal end to end through a Kiro Workflow recipe. Setup: agent files in `.kiro/agents/` and the goal loop recipe in `.kiro/workflows/`. The run starts after the design approval record for `designs/workflow-execution` is merged. | spike | in progress | B-002 | [kiro-workflows.yaml](../designs/workflow-execution/kiro-workflows.yaml) |
 | B-004 | Spike `feature-review`: preview server, component view, API client, comment capture and AWS Emulator fit. | spike | proposed | B-002 | [feature-review.yaml](../designs/workflow-execution/feature-review.yaml) |
 | B-005 | Default agent roles as `.kiro/agents/` files, and a goal loop recipe in `.kiro/workflows/`. | tool | proposed | B-003 | |
 | B-006 | Feature review tool: start the preview, show components and endpoints, record comments as review records. | tool | proposed | B-004, B-001 | |
