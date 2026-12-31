@@ -13,7 +13,7 @@ question: >-
   wave), which Kiro clients and accounts have Workflows, what a wait step's
   idleTimeoutSec does to a pending test review or review gate that takes days,
   and what does one goal cost in tokens compared with a single session?
-timebox: 2d
+timebox: 3d   # 2d, extended once by 1d (docs/decisions/kiro-workflows.md, process section 8)
 scope:
   - designs/workflow-execution/examples/**
   - docs/decisions/kiro-workflows.md
