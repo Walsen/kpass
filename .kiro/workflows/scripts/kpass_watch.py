@@ -306,8 +306,14 @@ def test_review_mode(ws, cfg, goal, cursor):
     if not isinstance(role, str) or role not in cfg["reviewers"]:
         raise InvalidInput(f"testReviewer role {role!r} has no login in config.reviewers")
     sha = head(ws)
-    pr_data = fetch_pr(ws, cfg["pr"])
-    d = decide(TEST_REVIEW, cfg["reviewers"][role], pr_data, sha)
+    if is_dirty(ws, cfg["outputDir"]):
+        # The reviewer can only see committed tests; an accept here would carry
+        # uncommitted tester files into the attempt loop.
+        log("uncommitted changes outside the output directory: test review stays pending")
+        d = {"status": "pending", "reason": "uncommitted changes"}
+    else:
+        pr_data = fetch_pr(ws, cfg["pr"])
+        d = decide(TEST_REVIEW, cfg["reviewers"][role], pr_data, sha)
     state = {"decision": {"passed": "accept", "failed": "reject", "pending": "pending"}[d["status"]], "head": sha}
     for key in ("reviewer", "comments", "reason"):
         if key in d:

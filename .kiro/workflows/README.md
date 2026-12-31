@@ -40,6 +40,7 @@ The target is `test-review` or a review gate id. The rest of the body becomes th
 - its author is the GitHub login that the recipe's `reviewers` map assigns to the gate's reviewer role (case-insensitive);
 - it was submitted on the commit that is the local HEAD;
 - the pull request head is also the local HEAD. Otherwise the decision stays pending with the reason `push HEAD to the pull request`.
+- for the test review, the working tree has no changes outside `.kiro/workflow-output/`. Otherwise the decision stays pending with the reason `uncommitted changes`, so the tester's files are committed before the attempt loop starts.
 
 The latest qualifying review per target wins, by `submittedAt`.
 

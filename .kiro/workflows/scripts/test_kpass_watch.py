@@ -290,6 +290,16 @@ def test_test_review_pending(env):
     assert env.out("test-review.json")["decision"] == "pending"
 
 
+def test_test_review_dirty_tree_stays_pending(env):
+    sha = env.commit(goal(auto("ok", "true")))
+    env.pr(sha, [rev(sha, "/kpass accept test-review")])
+    (env.ws / "tests_uncommitted.py").write_text("x")
+    _, res = env.poll(mode="test-review")
+    assert res["outcome"] == "idle"
+    state = env.out("test-review.json")
+    assert state["decision"] == "pending" and state["reason"] == "uncommitted changes"
+
+
 def test_test_review_reject_fires_once_per_commit(env):
     sha = env.commit(goal(auto("ok", "true")))
     env.pr(sha, [rev(sha, "Gate lint is weakened.\n/kpass reject test-review")])
