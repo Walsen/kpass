@@ -280,13 +280,13 @@ The first four rows can be tried now with file conventions only. The pieces in t
 
 ### 11.4 Goal execution with Kiro Workflows
 
-Sources, checked while writing this section: [Workflows](https://kiro.dev/docs/workflows/) and [Custom agent configuration](https://kiro.dev/docs/custom-agents/configuration-reference/).
+Sources, checked while writing this section: [Workflows](https://kiro.dev/docs/workflows/), [Author workflows](https://kiro.dev/docs/workflows/authoring/) and [Custom agent configuration](https://kiro.dev/docs/custom-agents/configuration-reference/).
 
 What Kiro provides:
 
-- **Workflows** are graphs of agent steps: sequences, loops, branch and join, and wait. A loop repeats until the evidence matches a condition or a safety cap is reached, and recipes should set a finite `maxIterations`. A wait step watches a pull request or anything a script can check. A command watch runs a user program once per poll, with an `idleTimeoutSec`.
+- **Workflows** are graphs of agent steps: sequences, loops, branch and join, and wait. A loop repeats until the evidence matches a condition or a safety cap is reached, and recipes should set a finite `maxIterations`. A wait step watches a pull request or anything a script can check. A command watch runs a user program once per poll, with an optional `idleTimeoutSec`.
 - Each step runs in its own session with fresh context. Handoffs pass outputs and artifacts between steps. Each step can use a custom agent, a model and an effort level.
-- Recipes are JSON or YAML. Workspace recipes live in `.kiro/workflows/` and are not loaded in untrusted workspaces. Bundled recipes include `investigate`, `feature-pipeline` and `publish-pr`.
+- Recipes are JSON or YAML. Workspace recipes live in `.kiro/workflows/` and must be named `*.workflow.yaml`, `*.workflow.yml` or `*.workflow.json`. If two files share a stem, the JSON file wins and Kiro reports a conflict. Workspace recipes are not loaded in untrusted workspaces. Bundled recipes include `investigate`, `feature-pipeline` and `publish-pr`.
 - Workflows are opt-in in every client (setting `kiroAgent.workflows.enabled`). The docs state that if Workflows is absent, it is not available for the account yet. They are available in Kiro IDE, CLI and Web.
 - Kiro shows the plan for approval before any step runs. A workflow uses more tokens than a single session.
 - The permission rules of the launching session apply to each step together with the agent's rules, and the most restrictive rule wins. Nested sub-agents inside a step are not nodes in the parent workflow. `run_workflow(agent://<name>)` runs one custom agent in the background.
@@ -300,9 +300,9 @@ Proposed mapping:
 | Execution loop of one goal | One workflow run, from a recipe in `.kiro/workflows/`. |
 | Agent roles | Custom agents in `.kiro/agents/`, one per role, selected per step. |
 | Attempt | One iteration of a loop node. |
-| Loop exit | Evidence from the gate runner result, not an agent's claim. |
+| Loop exit | A repeat's `stopCondition.fileCheck` on a JSON file the gate runner writes (for example `status == passed`). Not an exit code and not an agent's claim. |
 | Cap | `maxIterations` set from the goal's `retries` + 1. |
-| Test review and human `review` gate | A wait step, or a pause for the reviewer. The run stays inside the current iteration while a gate is `pending-review` (section 3.8). |
+| Test review and human `review` gate | A command watch with no `idleTimeoutSec` that reads the reviewer's decision. The run stays inside the current iteration while a gate is `pending-review` (section 3.8). |
 | Independence (section 9) | Tester and developer in separate steps, each with fresh context. |
 
 Rules:
@@ -311,13 +311,16 @@ Rules:
 - Recipe and agent files are reviewed like code.
 - Agent permission rules are a convenience: deny `fs_write` on `goals/**`, `approvals/**` and `reviews/**` for every role, and allow only test paths for the tester. Agent configs run in the user's session, so CI enforces the rules (section 11.3).
 
+Answered by the docs:
+
+- Loop exit: a command watch's exit code cannot end a loop. Exit 0 returns a JSON outcome. Exit 2, 126 and 127 fail the node. Any other non-zero exit, including a `commandTimeoutSec` kill, is an idle poll. A loop ends through `stopCondition.fileCheck` (`path`, a dotted `jsonPath` and `value`) or `stopWhen: <watch-id>.terminal`. Use `fileCheck` on the gate runner's result, because a watch idle timeout is also terminal and would end the loop as if the goal had passed.
+- `idleTimeoutSec`: when it is unset, a watch waits indefinitely. When it is set, an idle watch ends with a terminal outcome and the output `{"outcome": "idle-timeout", "idleTimeoutSec": N}`. The next step still runs and must handle that output. The idle clock restarts each time a repeat re-enters the watch, and `maxIterations` does not bound idle polls. A pending test review or `review` gate therefore leaves `idleTimeoutSec` unset. A run whose launching session is not loaded pauses (`ParentSessionUnavailable`) and continues when that session loads.
+
 Not yet verified. The kiro-workflows spike ([backlog](backlog.md) item B-003) answers these:
 
-- Whether a loop's exit condition can be a script's exit code, such as the gate runner's.
-- Whether the organizer can start one workflow per goal in parallel, or whether workflows nest. The docs say nested sub-agents are not nodes in the parent workflow. Otherwise, whether one workflow with one branch per goal in a wave works.
+- Whether the organizer can start one workflow per goal in parallel, or whether workflows nest. The docs say nested sub-agents are not nodes in the parent workflow. Otherwise, whether one workflow with one branch per goal in a wave works. A parallel node runs its branches on the same branch or worktree, while section 3.4 wants one branch per goal.
 - Which clients and accounts have Workflows. The feature is opt-in and may be absent for an account.
 - The token cost per goal compared with a single session.
-- What a wait-step timeout (`idleTimeoutSec`) does to a pending test review or `review` gate, since a human review can take days: whether it fails the step, ends the run or counts as an iteration, and whether a run can wait that long.
 
 ### 11.5 Local AWS testing with AWS Emulator
 
