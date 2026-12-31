@@ -1,0 +1,208 @@
+# Example recipe for spike kiro-workflows (backlog B-003). This is a document,
+# not a recipe Kiro loads. It is a copy of .kiro/workflows/kpass-goal-loop.workflow.yaml
+# at commit 692032a, the version that ran goal toolchain end to end (run
+# wf_75f820c0461f0aec, PR #16). Kiro accepted it at launch with one warning,
+# described in docs/decisions/kiro-workflows.md.
+#
+# KPass goal execution loop (process sections 3.8 and 11.4), spike B-003.
+# Reviewed like code (process 11.4). See README.md in this directory.
+name: kpass-goal-loop
+description: >-
+  Run the KPass execution loop for one approved goal: preflight, tester and
+  test review, then up to retries + 1 developer attempts, each judged by the
+  gate runner (kpass_watch.py) and by findings-only reviewer roles.
+inputs:
+  goal: string
+  pr: string
+steps:
+  - type: step
+    id: prepare
+    agent: kpass-organizer
+    prompt: |
+      Preflight for goal "{{goal}}" with run pull request {{pr}}. Change nothing.
+
+      Check each precondition and stop at the first failure with send_message
+      severity error, naming the precondition and what a person must do:
+
+      1. goals/{{goal}}.yaml exists.
+      2. Some file approvals/*.yaml has `status: approved` and lists {{goal}}
+         under `goals`. Kiro's plan approval is not the design gate (process 11.4).
+      3. The current branch is not main.
+      4. `git status --porcelain` shows nothing outside .kiro/workflow-output/.
+      5. The goal's `retries` (default 3) plus 1 equals 4. This recipe fixes the
+         attempt cap at maxIterations 4; a goal with another value needs a
+         recipe change reviewed like code.
+      6. The goal's `domains` does not include `security`. This setup has no
+         security-enforcer agent.
+
+      If every check passes, reply with a brief: goal id, intent, tier, scope,
+      the verification gates (id, type, command or reviewer), branch, HEAD sha,
+      the approval record path and the pull request {{pr}}. Then call
+      send_message with severity success.
+
+  - type: repeat
+    id: test-review-loop
+    maxIterations: 10
+    onMaxIterations: pause
+    stopCondition:
+      fileCheck:
+        path: .kiro/workflow-output/{{goal}}/test-review.json
+        jsonPath: decision
+        value: accept
+    steps:
+      - type: step
+        id: write-tests
+        agent: kpass-tester
+        artifacts:
+          tester_report: .kiro/workflow-output/{{goal}}/tester-report.md
+        prompt: |
+          You are the tester for goal "{{goal}}". Preflight brief:
+
+          {{prepare.output}}
+
+          If .kiro/workflow-output/{{goal}}/test-review.json exists, read it.
+          If its `decision` is `reject` and its `head` is the current HEAD,
+          revise the tests to address its `comments`. If it says anything else,
+          or this is the first pass, do the first-pass work below unless it is
+          already committed.
+
+          First pass: write the test code behind the goal's approved gates. If
+          every gate is fully defined by a command in the goal file and needs no
+          test code (expected for the toolchain goal), write none and say so in
+          the report. Do not weaken any gate.
+
+          Run the goal's automated gate commands and record that they fail
+          against the unimplemented goal (command, exit code, short output).
+
+          Write .kiro/workflow-output/{{goal}}/tester-report.md with what you
+          wrote or why nothing was needed, and the gate run. If you changed
+          tests, stage them by name and commit them.
+
+          Finish with send_message severity success. Your final message tells
+          the person to push the branch and post a review on {{pr}} on the
+          pushed HEAD with a line `/kpass accept test-review` or
+          `/kpass reject test-review`.
+
+      - type: watch
+        id: test-review
+        handler: command
+        # No idleTimeoutSec: a human review can take days (process 3.8).
+        config:
+          command: mise exec -- uv run --quiet .kiro/workflows/scripts/kpass_watch.py
+          mode: test-review
+          goal: "{{goal}}"
+          pr: "{{pr}}"
+          reviewers:
+            maintainer: Walsen
+          testReviewer: maintainer
+          pollIntervalSec: 60
+          commandTimeoutSec: 300
+
+  # Cap: retries 3 + 1 = 4 attempts (process 3.5 and 3.8). maxIterations is a
+  # literal, so the prepare step rejects goals whose retries differ.
+  # At the cap the goal is blocked and a person decides (process 3.5).
+  - type: repeat
+    id: attempt-loop
+    maxIterations: 4
+    onMaxIterations: pause
+    stopCondition:
+      fileCheck:
+        path: .kiro/workflow-output/{{goal}}/gates.json
+        jsonPath: status
+        value: passed
+    steps:
+      - type: step
+        id: develop
+        agent: kpass-developer
+        prompt: |
+          You are the developer for goal "{{goal}}". Preflight brief:
+
+          {{prepare.output}}
+
+          This is one attempt. If they exist, read the previous attempt's
+          evidence under .kiro/workflow-output/{{goal}}/: gates.json,
+          gates/*.log, findings/*.md and test-review.json. Fix what failed.
+
+          Implement the goal within its scope only. Do not change tests, gates,
+          goals/, approvals/ or reviews/. Stage files by name and commit, and
+          leave the tree clean.
+
+          Never claim the goal is done: the gate runner decides. Finish with
+          send_message severity success. Your final message tells the person to
+          push HEAD to {{pr}} so the review gates can be decided there.
+
+      - type: watch
+        id: gates
+        handler: command
+        # No idleTimeoutSec: a pending review gate can take days (process 3.8).
+        # gateTimeoutSec + 120 must not exceed commandTimeoutSec, or the
+        # script exits 2.
+        config:
+          command: mise exec -- uv run --quiet .kiro/workflows/scripts/kpass_watch.py
+          mode: gates
+          goal: "{{goal}}"
+          pr: "{{pr}}"
+          reviewers:
+            maintainer: Walsen
+          gateTimeoutSec: 1500
+          pollIntervalSec: 120
+          commandTimeoutSec: 1800
+
+      - type: parallel
+        id: reviews
+        joinPolicy: allSettled
+        branches:
+          - type: step
+            id: design-watch
+            agent: kpass-design-watcher
+            artifacts:
+              design_findings: .kiro/workflow-output/{{goal}}/findings/design-watcher.md
+            prompt: |
+              You are the design-watcher for goal "{{goal}}". Preflight brief:
+
+              {{prepare.output}}
+
+              Gate runner result for this attempt:
+
+              {{gates.output}}
+
+              Check the diff of this attempt (against main) against the approved
+              DAG, the goal's interfaces and its scope. Write your findings to
+              .kiro/workflow-output/{{goal}}/findings/design-watcher.md. Findings
+              are not approvals. Finish with send_message severity success.
+
+          - type: step
+            id: goal-alignment
+            agent: kpass-goal-alignment
+            artifacts:
+              alignment_findings: .kiro/workflow-output/{{goal}}/findings/goal-alignment.md
+            prompt: |
+              You are the goal-alignment reviewer for goal "{{goal}}". Preflight
+              brief:
+
+              {{prepare.output}}
+
+              Gate runner result for this attempt:
+
+              {{gates.output}}
+
+              Check the result against the goal's intent and the final goal and
+              flag drift. Write your findings to
+              .kiro/workflow-output/{{goal}}/findings/goal-alignment.md. Findings
+              are not approvals. Finish with send_message severity success.
+
+  - type: step
+    id: report
+    agent: kpass-organizer
+    prompt: |
+      Goal "{{goal}}" ended its attempt loop because
+      .kiro/workflow-output/{{goal}}/gates.json reports `status: passed`.
+      First confirm that gates.json says `status: passed` and that its `head`
+      is the current HEAD. If not (for example, a person resumed the run after
+      the attempt cap), call send_message severity error: the goal is blocked
+      and a person decides (process 3.5).
+      Read gates.json, test-review.json and findings/*.md under
+      .kiro/workflow-output/{{goal}}/ and report the evidence: goal, HEAD,
+      each gate's result, the reviewer decisions with their GitHub logins,
+      the open findings and the pull request {{pr}}. Change nothing. Finish
+      with send_message severity success.
