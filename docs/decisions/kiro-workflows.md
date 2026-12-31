@@ -67,7 +67,7 @@ Workflows ran in Kiro IDE for the maintainer's account, with the workspace trust
 
 ## Findings for the process and the setup
 
-- **Who posted a decision.** Every review on PR #16 came from the `Walsen` account. The recipe cannot tell the maintainer from an agent using the same `gh` login ([setup README](../../.kiro/workflows/README.md#how-human-decisions-are-recorded)). Attribution rests on the maintainer checking the pull request timeline until B-008 defines the review record.
+- **Who posted a decision.** Every review on PR #16 came from the `Walsen` account. The recipe cannot tell the maintainer from an agent using the same `gh` login ([setup README](../../.kiro/workflows/README.md#how-human-decisions-are-recorded)). For this run the maintainer confirmed that he posted every `/kpass` review on PR #16 himself. Attribution rests on that kind of check until B-008 defines the review record.
 - **Untracked files count as changes.** `kpass_watch.py` treats untracked files outside `.kiro/workflow-output/` as uncommitted work. Local orchestration notes, for example in `.agents/`, must be ignored before a run, or the test review stays pending and every attempt fails with "uncommitted changes". The run used `.git/info/exclude`. The launch steps in the setup README do not mention this yet.
 - **Smoke gates run on one platform.** The smoke gates ran on the arm64 host that wrote the lockfile, so they could not catch the missing x64 bindings. Only the human CI review caught it.
 - **Pushing.** The developer role does not push. Each attempt reached PR #16 before its review, and the run does not record who pushed it.
