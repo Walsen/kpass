@@ -1,0 +1,20 @@
+{
+  // Type-checks everything in the package (sources, tests, config). No output.
+  // tsconfig.build.json emits src/ to dist/.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src", "test", "contracts", "scripts", "vitest.config.ts"],
+  "exclude": ["dist", "node_modules", "test/fixtures"]
+}

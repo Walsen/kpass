@@ -18,7 +18,11 @@ jobs:
         with:
           push: never
           runCmd: |
+            set -e
             node -v
             uv --version
             gh --version
             mise run check-goals
+            mise run build
+            mise run lint
+            mise run test
