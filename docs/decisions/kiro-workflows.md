@@ -1,7 +1,7 @@
 # Decision: goal execution with Kiro Workflows
 
 - Spike: `kiro-workflows` ([design](../../designs/workflow-execution/kiro-workflows.yaml), backlog item B-003)
-- Status: draft, waiting for the maintainer's `decision-review`
+- Status: interim. The first run is recorded here. The maintainer extended the spike once by 1d (time box 3d) for the points under [Not answered](#not-answered).
 - Date: 2026-12-31
 - Run: `wf_75f820c0461f0aec`, goal `toolchain`, branch `spike/toolchain-run`, [PR #16](https://github.com/Walsen/kpass/pull/16) (to be closed without merging; the spike code is discarded, [process section 8](../process.md#8-exploration-spikes))
 - Recipe: [`.kiro/workflows/kpass-goal-loop.workflow.yaml`](../../.kiro/workflows/kpass-goal-loop.workflow.yaml), copied as the [example recipe](../../designs/workflow-execution/examples/goal-loop.yaml)
@@ -14,7 +14,7 @@ Running the toolchain goal of the core-library design end to end through a workf
 
 One goal's execution loop ([process section 3.8](../process.md#38-goal-execution-loop)) can run as one Kiro Workflow run from the `kpass-goal-loop` recipe. The run of goal `toolchain` went through every stage of the loop and ended on the gate runner's result.
 
-The spike did not answer how the organizer runs several goals in parallel, the token cost, which clients and accounts have Workflows, or whether a run survives days of waiting. These are listed under [Not answered](#not-answered). The maintainer decides how to handle them ([process section 8](../process.md#8-exploration-spikes)): extend the spike once with a new time box, change the question, or accept the decision with them open.
+The spike did not answer how the organizer runs several goals in parallel, the token cost, which clients and accounts have Workflows, or whether a run survives days of waiting. These are listed under [Not answered](#not-answered). The maintainer chose to extend the spike once by 1d ([process section 8](../process.md#8-exploration-spikes)). The question is unchanged. The record is final after the extension's runs and the maintainer's `decision-review`.
 
 ## What the run did
 
@@ -59,11 +59,15 @@ Workflows ran in Kiro IDE for the maintainer's account, with the workspace trust
 
 ## Not answered
 
-- **Parallel goals.** Only one goal ran. Whether the organizer can start one run per goal in parallel, whether runs nest, and how one branch per goal ([process section 3.4](../process.md#34-execution)) fits a parallel node that shares one branch or worktree, are untested.
-- **Token cost.** The run's token use was not recorded, so there is no comparison with a single session.
-- **Clients and accounts.** Only Kiro IDE with one account was used. CLI and Web were not tried.
-- **Days of waiting.** No wait lasted longer than about 15 minutes. Whether a run survives days, or pauses with `ParentSessionUnavailable` and resumes, is untested.
-- **Permission rules.** No step wrote outside its allowed paths, so the run did not show whether `fs_write` globs are relative to the workspace, whether `exclude` works on a deny rule, or what an unmatched write or an `ask` rule does in an unattended step.
+The extension verifies these. Each item gives the maintainer's direction and what is still to check.
+
+- **Parallel goals.** Direction: the organizer runs goals in parallel when possible and shows each run's status periodically. To check: whether one run per goal can start in parallel, whether runs nest, and how one branch per goal ([process section 3.4](../process.md#34-execution)) fits a parallel node that shares one branch or worktree. Only one goal ran so far.
+- **Token cost.** The maintainer read about 400 from the Kiro IDE usage view for this run. To check: the unit shown, and the same figure for one single session of similar size, so the two can be compared.
+- **Clients and accounts.** Workflows works in Kiro IDE on the maintainer's account. To research: Kiro CLI, Kiro Web and other accounts.
+- **IDE closed or paused.** No wait lasted longer than about 15 minutes. To check: whether a run survives the IDE closing, and whether it pauses with `ParentSessionUnavailable` and resumes when the session loads again.
+- **Permission rules.** No step wrote outside its allowed paths. To check: that a denied write is blocked, whether `fs_write` globs are relative to the workspace, whether `exclude` works on a deny rule, and what an unmatched write or an `ask` rule does in an unattended step.
+
+Runs on remote machines, through Kiro Crew and headless with Kiro CLI are outside this spike's question. They are separate backlog items.
 
 ## Findings for the process and the setup
 
