@@ -1,0 +1,10 @@
+# Design approval record for the throwaway probe goals of the kiro-workflows
+# spike extension (B-003). Lives only on spike/probes-base and its probe
+# branches; never merged. Committed by the maintainer.
+design: probes
+date: "2026-12-31"
+approvers: [Walsen]
+goals:
+  probe-a: standard
+  probe-b: standard
+status: approved
