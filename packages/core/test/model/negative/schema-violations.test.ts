@@ -402,6 +402,37 @@ describe("loadDesign: schema violations", () => {
     });
   }
 
+  // A non-string id breaks the schema's `type: string` for `id` (rule R1),
+  // and the file must not become a goal.
+  for (const [label, value] of [
+    ["a number", "42"],
+    ["a boolean", "true"],
+    ["a list", "[alpha, beta]"],
+    ["a mapping", "{name: alpha}"],
+  ] as const) {
+    it(`reports an id that is ${label} as R1 at line 1 and gives no goal`, async () => {
+      const dir = await writeDesign({
+        "alpha.yaml": minimalGoal("alpha").replace("id: alpha", `id: ${value}`),
+        "beta.yaml": minimalGoal("beta"),
+      });
+      const file = join(dir, "alpha.yaml");
+      const { design, diagnostics } = await loadDesign(dir);
+      const r1 = diagnostics.filter(
+        (d) =>
+          d.rule === "R1" &&
+          refersTo(design, d.source, file) &&
+          d.source?.line === 1 &&
+          d.field !== undefined &&
+          /id/.test(d.field),
+      );
+      expect(r1, JSON.stringify(diagnostics, null, 2)).not.toEqual([]);
+      for (const d of r1) expect(d.message.length).toBeGreaterThan(0);
+      // Only the valid sibling becomes a goal.
+      expect(design.goals.map((g) => g.id)).toEqual(["beta"]);
+      for (const g of design.goals) expect(refersTo(design, g.source, file)).toBe(false);
+    });
+  }
+
   it("reports every violation in a file, not only the first", async () => {
     const dir = await writeDesign({
       "alpha.yaml": lines(

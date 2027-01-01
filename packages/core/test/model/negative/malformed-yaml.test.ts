@@ -88,6 +88,34 @@ describe("loadDesign: malformed YAML", () => {
     expect(two.map((d) => [d.rule, d.source?.line])).toContainEqual(["PARSE", 4]);
   });
 
+  it("reports an alias bomb as PARSE without throwing, and still loads the other files", async () => {
+    // Nine levels of nine aliases each: 9^9 values once expanded
+    // ("billion laughs"). The file is valid YAML syntax; expanding it is the attack.
+    const rows = ['a0: &a0 ["lol", "lol", "lol", "lol", "lol", "lol", "lol", "lol", "lol"]'];
+    for (let i = 1; i <= 8; i++) {
+      rows.push(`a${i}: &a${i} [${Array<string>(9).fill(`*a${i - 1}`).join(", ")}]`);
+    }
+    rows.push("id: bomb");
+    const dir = await writeDesign({
+      "alpha.yaml": minimalGoal("alpha"),
+      "bomb.yaml": lines(...rows),
+    });
+    const file = join(dir, "bomb.yaml");
+    // loadDesign must resolve, not reject.
+    const { design, diagnostics } = await loadDesign(dir);
+    const parse = diagnostics.filter(
+      (d) => d.rule === "PARSE" && refersTo(design, d.source, file),
+    );
+    expect(parse, JSON.stringify(diagnostics, null, 2)).not.toEqual([]);
+    for (const d of parse) {
+      expect(d.source?.line).toBeGreaterThanOrEqual(1);
+      expect(d.source?.line).toBeLessThanOrEqual(rows.length);
+      expect(d.message.length).toBeGreaterThan(0);
+    }
+    // The bomb does not become a goal; the valid sibling still loads.
+    expect(design.goals.map((g) => g.id)).toEqual(["alpha"]);
+  });
+
   it("reports an empty file or a file that is not a mapping, without throwing", async () => {
     const dir = await writeDesign({
       "empty.yaml": "",
