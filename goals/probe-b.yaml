@@ -1,0 +1,18 @@
+# Throwaway probe for the kiro-workflows spike extension (B-003). Never merged.
+id: probe-b
+intent: A probe file records that goal loop run probe-b reached the developer step.
+tier: standard
+scope:
+  - probes/b.txt
+verification:
+  - id: probe-file
+    type: smoke
+    command: grep -qx "probe-b done" probes/b.txt
+  - id: probe-review
+    type: review
+    reviewer: maintainer
+artifacts:
+  - name: probe
+    kind: document
+    path: probes/b.txt
+status: draft
