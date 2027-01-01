@@ -8,11 +8,18 @@ description: >-
 inputs:
   goal: string
   pr: string
+  # The goal's checkout relative to the workspace: "." or a worktree such as
+  # .worktrees/<goal>, so goals can run in parallel on their own branches.
+  workdir: string
 steps:
   - type: step
     id: prepare
     agent: kpass-organizer
     prompt: |
+      Work in the goal's checkout {{workdir}}, relative to the workspace.
+      Every repository path below is relative to it. Read and write files
+      only under it. Run git as `git -C {{workdir}} ...` and other tools
+      with their directory option (`mise -C {{workdir}} ...`); do not `cd`.
       Preflight for goal "{{goal}}" with run pull request {{pr}}. Change nothing.
 
       Check each precondition and stop at the first failure with send_message
@@ -40,7 +47,7 @@ steps:
     onMaxIterations: pause
     stopCondition:
       fileCheck:
-        path: .kiro/workflow-output/{{goal}}/test-review.json
+        path: "{{workdir}}/.kiro/workflow-output/{{goal}}/test-review.json"
         jsonPath: decision
         value: accept
     steps:
@@ -48,13 +55,17 @@ steps:
         id: write-tests
         agent: kpass-tester
         artifacts:
-          tester_report: .kiro/workflow-output/{{goal}}/tester-report.md
+          tester_report: "{{workdir}}/.kiro/workflow-output/{{goal}}/tester-report.md"
         prompt: |
+          Work in the goal's checkout {{workdir}}, relative to the workspace.
+          Every repository path below is relative to it. Read and write files
+          only under it. Run git as `git -C {{workdir}} ...` and other tools
+          with their directory option (`mise -C {{workdir}} ...`); do not `cd`.
           You are the tester for goal "{{goal}}". Preflight brief:
 
           {{prepare.output}}
 
-          If .kiro/workflow-output/{{goal}}/test-review.json exists, read it.
+          If {{workdir}}/.kiro/workflow-output/{{goal}}/test-review.json exists, read it.
           If its `decision` is `reject` and its `head` is the current HEAD,
           revise the tests to address its `comments`. If it says anything else,
           or this is the first pass, do the first-pass work below unless it is
@@ -68,7 +79,7 @@ steps:
           Run the goal's automated gate commands and record that they fail
           against the unimplemented goal (command, exit code, short output).
 
-          Write .kiro/workflow-output/{{goal}}/tester-report.md with what you
+          Write {{workdir}}/.kiro/workflow-output/{{goal}}/tester-report.md with what you
           wrote or why nothing was needed, and the gate run. If you changed
           tests, stage them by name and commit them.
 
@@ -85,6 +96,7 @@ steps:
           command: mise exec -- uv run --quiet .kiro/workflows/scripts/kpass_watch.py
           mode: test-review
           goal: "{{goal}}"
+          workdir: "{{workdir}}"
           pr: "{{pr}}"
           reviewers:
             maintainer: Walsen
@@ -101,7 +113,7 @@ steps:
     onMaxIterations: pause
     stopCondition:
       fileCheck:
-        path: .kiro/workflow-output/{{goal}}/gates.json
+        path: "{{workdir}}/.kiro/workflow-output/{{goal}}/gates.json"
         jsonPath: status
         value: passed
     steps:
@@ -109,12 +121,16 @@ steps:
         id: develop
         agent: kpass-developer
         prompt: |
+          Work in the goal's checkout {{workdir}}, relative to the workspace.
+          Every repository path below is relative to it. Read and write files
+          only under it. Run git as `git -C {{workdir}} ...` and other tools
+          with their directory option (`mise -C {{workdir}} ...`); do not `cd`.
           You are the developer for goal "{{goal}}". Preflight brief:
 
           {{prepare.output}}
 
           This is one attempt. If they exist, read the previous attempt's
-          evidence under .kiro/workflow-output/{{goal}}/: gates.json,
+          evidence under {{workdir}}/.kiro/workflow-output/{{goal}}/: gates.json,
           gates/*.log, findings/*.md and test-review.json. Fix what failed.
 
           Implement the goal within its scope only. Do not change tests, gates,
@@ -135,6 +151,7 @@ steps:
           command: mise exec -- uv run --quiet .kiro/workflows/scripts/kpass_watch.py
           mode: gates
           goal: "{{goal}}"
+          workdir: "{{workdir}}"
           pr: "{{pr}}"
           reviewers:
             maintainer: Walsen
@@ -150,8 +167,12 @@ steps:
             id: design-watch
             agent: kpass-design-watcher
             artifacts:
-              design_findings: .kiro/workflow-output/{{goal}}/findings/design-watcher.md
+              design_findings: "{{workdir}}/.kiro/workflow-output/{{goal}}/findings/design-watcher.md"
             prompt: |
+              Work in the goal's checkout {{workdir}}, relative to the workspace.
+              Every repository path below is relative to it. Read and write files
+              only under it. Run git as `git -C {{workdir}} ...` and other tools
+              with their directory option (`mise -C {{workdir}} ...`); do not `cd`.
               You are the design-watcher for goal "{{goal}}". Preflight brief:
 
               {{prepare.output}}
@@ -162,15 +183,19 @@ steps:
 
               Check the diff of this attempt (against main) against the approved
               DAG, the goal's interfaces and its scope. Write your findings to
-              .kiro/workflow-output/{{goal}}/findings/design-watcher.md. Findings
+              {{workdir}}/.kiro/workflow-output/{{goal}}/findings/design-watcher.md. Findings
               are not approvals. Finish with send_message severity success.
 
           - type: step
             id: goal-alignment
             agent: kpass-goal-alignment
             artifacts:
-              alignment_findings: .kiro/workflow-output/{{goal}}/findings/goal-alignment.md
+              alignment_findings: "{{workdir}}/.kiro/workflow-output/{{goal}}/findings/goal-alignment.md"
             prompt: |
+              Work in the goal's checkout {{workdir}}, relative to the workspace.
+              Every repository path below is relative to it. Read and write files
+              only under it. Run git as `git -C {{workdir}} ...` and other tools
+              with their directory option (`mise -C {{workdir}} ...`); do not `cd`.
               You are the goal-alignment reviewer for goal "{{goal}}". Preflight
               brief:
 
@@ -182,21 +207,25 @@ steps:
 
               Check the result against the goal's intent and the final goal and
               flag drift. Write your findings to
-              .kiro/workflow-output/{{goal}}/findings/goal-alignment.md. Findings
+              {{workdir}}/.kiro/workflow-output/{{goal}}/findings/goal-alignment.md. Findings
               are not approvals. Finish with send_message severity success.
 
   - type: step
     id: report
     agent: kpass-organizer
     prompt: |
+      Work in the goal's checkout {{workdir}}, relative to the workspace.
+      Every repository path below is relative to it. Read and write files
+      only under it. Run git as `git -C {{workdir}} ...` and other tools
+      with their directory option (`mise -C {{workdir}} ...`); do not `cd`.
       Goal "{{goal}}" ended its attempt loop because
-      .kiro/workflow-output/{{goal}}/gates.json reports `status: passed`.
+      {{workdir}}/.kiro/workflow-output/{{goal}}/gates.json reports `status: passed`.
       First confirm that gates.json says `status: passed` and that its `head`
       is the current HEAD. If not (for example, a person resumed the run after
       the attempt cap), call send_message severity error: the goal is blocked
       and a person decides (process 3.5).
       Read gates.json, test-review.json and findings/*.md under
-      .kiro/workflow-output/{{goal}}/ and report the evidence: goal, HEAD,
+      {{workdir}}/.kiro/workflow-output/{{goal}}/ and report the evidence: goal, HEAD,
       each gate's result, the reviewer decisions with their GitHub logins,
       the open findings and the pull request {{pr}}. Change nothing. Finish
       with send_message severity success.

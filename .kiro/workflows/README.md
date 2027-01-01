@@ -81,10 +81,16 @@ Enforcement belongs in CI ([backlog](../../docs/backlog.md) item B-008).
 7. Trust the workspace. Kiro does not load workspace recipes otherwise.
 8. Enable Workflows (Workspace Configuration > Workflows, setting `kiroAgent.workflows.enabled`) and start a new chat.
 9. Ask Kiro to run `validate_workflow` on `.kiro/workflows/kpass-goal-loop.workflow.yaml` and to report every error and warning without launching.
-10. Launch `kpass-goal-loop` with `goal=toolchain` and `pr=<draft PR URL>`: `/workflow-run` in the IDE, or `/workflow run kpass-goal-loop --goal toolchain --pr <url>` in the CLI.
+10. Launch `kpass-goal-loop` with `goal=toolchain`, `workdir=.` and `pr=<draft PR URL>`: `/workflow-run` in the IDE, or `/workflow run kpass-goal-loop --goal toolchain --pr <url>` in the CLI.
 11. Approve the plan.
 12. When a step asks, push the branch and post the review on the pull request.
 13. At the end, close the draft pull request without merging and delete the branch.
+
+## Parallel goals in worktrees
+
+The `workdir` input is the goal's checkout relative to the workspace: `.` for the checked-out branch, or a worktree such as `.worktrees/<goal>` on the goal's own branch. One run per goal, each with its own worktree, gives one branch per goal ([process 3.4](../../docs/process.md#34-execution)) while the runs go in parallel. The steps work under `workdir`, and the watches run git, `gh` and the gates there and write `<workdir>/.kiro/workflow-output/`. The agent files repeat each path rule for `.worktrees/*/`, and each git shell rule for `git -C *`.
+
+The recipe itself is loaded from the workspace's checked-out branch, so every worktree runs the same recipe version.
 
 ## Tests
 

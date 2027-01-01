@@ -12,14 +12,26 @@ permissions:
     - capability: fs_write
       match:
         - "mise.toml"
+        - ".worktrees/*/mise.toml"
         - ".devcontainer/**"
+        - ".worktrees/*/.devcontainer/**"
         - "package.json"
+        - ".worktrees/*/package.json"
         - "package-lock.json"
+        - ".worktrees/*/package-lock.json"
         - "packages/core/package.json"
+        - ".worktrees/*/packages/core/package.json"
         - "packages/core/tsconfig*.json"
+        - ".worktrees/*/packages/core/tsconfig*.json"
         - "packages/core/vitest.config.ts"
+        - ".worktrees/*/packages/core/vitest.config.ts"
         - "eslint.config.js"
+        - ".worktrees/*/eslint.config.js"
         - ".github/workflows/devcontainer.yml"
+        - ".worktrees/*/.github/workflows/devcontainer.yml"
+        # Extension runs of spike kiro-workflows: scope of the probe goals.
+        - "probes/**"
+        - ".worktrees/*/probes/**"
       effect: allow
     - capability: fs_write
       match:
@@ -31,31 +43,53 @@ permissions:
     - capability: fs_write
       match:
         - "goals/**"
+        - ".worktrees/*/goals/**"
         - "approvals/**"
+        - ".worktrees/*/approvals/**"
         - "reviews/**"
+        - ".worktrees/*/reviews/**"
         - ".kiro/specs/**"
+        - ".worktrees/*/.kiro/specs/**"
         - ".kiro/steering/**"
+        - ".worktrees/*/.kiro/steering/**"
         - ".kiro/agents/**"
+        - ".worktrees/*/.kiro/agents/**"
         - ".kiro/workflows/**"
+        - ".worktrees/*/.kiro/workflows/**"
         - ".kiro/settings/**"
+        - ".worktrees/*/.kiro/settings/**"
         - ".kiro/hooks/**"
+        - ".worktrees/*/.kiro/hooks/**"
         - ".kiro/workflow-output/.gitignore"
+        - ".worktrees/*/.kiro/workflow-output/.gitignore"
         - ".kiro/workflow-output/*/gates.json"
+        - ".worktrees/*/.kiro/workflow-output/*/gates.json"
         - ".kiro/workflow-output/*/gates-history.jsonl"
+        - ".worktrees/*/.kiro/workflow-output/*/gates-history.jsonl"
         - ".kiro/workflow-output/*/test-review.json"
+        - ".worktrees/*/.kiro/workflow-output/*/test-review.json"
         - ".kiro/workflow-output/*/gates/**"
+        - ".worktrees/*/.kiro/workflow-output/*/gates/**"
       effect: deny
     - capability: shell
       match:
         - "git push*"
+        - "git -C * push*"
         - "gh *"
         - "git commit --no-verify*"
+        - "git -C * commit --no-verify*"
         - "git -c * commit --no-verify*"
+        - "git -C * -c * commit --no-verify*"
         - "git reset --hard*"
+        - "git -C * reset --hard*"
         - "git add -A*"
+        - "git -C * add -A*"
         - "git add --all*"
+        - "git -C * add --all*"
         - "git add ."
+        - "git -C * add ."
         - "git config*"
+        - "git -C * config*"
       effect: deny
     - capability: shell
       match:
@@ -65,11 +99,17 @@ permissions:
         - "node *"
         - "uv *"
         - "git status*"
+        - "git -C * status*"
         - "git diff*"
+        - "git -C * diff*"
         - "git log*"
+        - "git -C * log*"
         - "git rev-parse*"
+        - "git -C * rev-parse*"
         - "git add *"
+        - "git -C * add *"
         - "git -c user.name=* commit *"
+        - "git -C * -c user.name=* commit *"
       effect: allow
 resources:
   - file://docs/process.md
