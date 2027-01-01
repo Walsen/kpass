@@ -1,0 +1,35 @@
+{
+  "name": "@kpass/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "npm run clean && npm run typecheck && if [ -d src ]; then tsc -p tsconfig.build.json; else echo 'No src/ yet: nothing to emit'; fi",
+    "test": "vitest run",
+    "typecheck:contract": "sh -c 'n=\"$0\"; case \"$n\" in goal-model) d=model;; validation-api) d=validate;; resolver-api) d=resolve;; gate-runner-api) d=gates;; core-api) d=api;; *) echo \"typecheck:contract: unknown contract \\\"$n\\\" (expected goal-model, validation-api, resolver-api, gate-runner-api or core-api)\" >&2; exit 2;; esac; c=\"contracts/$n.d.ts\"; t=\"test/$d/$n.test-d.ts\"; for f in \"$c\" \"$t\"; do [ -f \"$f\" ] || { echo \"typecheck:contract: missing $f\" >&2; exit 1; }; done; exec tsc --ignoreConfig --noEmit --strict --target es2023 --module nodenext --moduleResolution nodenext --types node --skipLibCheck \"$c\" \"$t\"'",
+    "mutation": "node -e \"const a=process.argv.slice(1),o={testRunner:'vitest',plugins:['@stryker-mutator/vitest-runner'],reporters:['clear-text','progress'],coverageAnalysis:'perTest',mutate:[]};for(let i=0;i<a.length;i++){if(a[i]==='--mutate')o.mutate.push(a[++i]);else if(a[i]==='--break')o.thresholds={break:Number(a[++i])};else{console.error('mutation: unknown argument '+a[i]);process.exit(2)}}if(!o.mutate.length){console.error('mutation: --mutate <glob> is required');process.exit(2)}import('@stryker-mutator/core').then(async({Stryker})=>{await new Stryker(o).runMutationTest()}).catch(e=>{console.error(e);process.exit(1)})\" --"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "^10.3.0",
+    "@stryker-mutator/vitest-runner": "^10.3.0",
+    "@types/node": "^22.0.0",
+    "fast-check": "^5.0.1",
+    "vitest": "^5.1.2"
+  }
+}
