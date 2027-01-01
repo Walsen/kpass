@@ -1,7 +1,28 @@
 [tools]
 node = "22"
-uv = "latest"   # pin to a specific version once it works
+uv = "0.14.0"
 gh = "2"        # GitHub CLI; authenticate with `gh auth login` or GH_TOKEN
+
+[tasks.install]
+description = "Install npm workspace dependencies from package-lock.json"
+run = "npm ci"
+sources = ["package.json", "package-lock.json", "packages/*/package.json"]
+outputs = ["node_modules/.package-lock.json"]
+
+[tasks.build]
+description = "Type-check and build every workspace package"
+depends = ["install"]
+run = "npm run build"
+
+[tasks.test]
+description = "Run every workspace package's tests"
+depends = ["install"]
+run = "npm test"
+
+[tasks.lint]
+description = "Lint JavaScript and TypeScript with ESLint"
+depends = ["install"]
+run = "npm run lint"
 
 [tasks.check-goals]
 description = "Check goals/ against the goal-spec rules"
