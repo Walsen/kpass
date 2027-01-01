@@ -360,3 +360,23 @@ def test_gate_without_id_is_unsupported(env):
     report = env.out("gates.json")
     assert report["status"] == "failed"
     assert [g["status"] for g in report["gates"]] == ["passed", "unsupported", "unsupported"]
+
+
+def test_workdir_runs_in_a_worktree(env):
+    env.commit(goal(auto("ok", f"echo x >> {env.counter}")))
+    env.git("worktree", "add", "-q", "-b", "probe", ".worktrees/probe")
+    (env.ws / ".worktrees/probe/stray.txt").write_text("x")
+    _, dirty = env.poll(workdir=".worktrees/probe")
+    assert dirty["outcome"] == "new-activity"
+    report = json.loads((env.ws / ".worktrees/probe/.kiro/workflow-output/demo/gates.json").read_text())
+    assert report["reason"] == "uncommitted changes"
+    (env.ws / ".worktrees/probe/stray.txt").unlink()
+    _, res = env.poll(workdir=".worktrees/probe")
+    assert res["outcome"] == "terminal-state" and env.count() == 1
+
+
+@pytest.mark.parametrize("workdir", ["", "/tmp", "../x", "missing"])
+def test_bad_workdir(env, workdir):
+    env.commit(goal(auto("ok", "true")))
+    proc, _ = env.poll(workdir=workdir)
+    assert proc.returncode == 2 and proc.stdout == ""

@@ -30,6 +30,10 @@ decision from the review state (APPROVED or CHANGES_REQUESTED). GitHub
 does not let the author approve their own pull request, so a COMMENTED
 review with an explicit marker is the normal path.
 
+config.workdir (default ".") is the goal's checkout relative to the
+workspace, for example a worktree `.worktrees/<goal>`. Gates, git, gh and
+the output directory are relative to it.
+
 Run with:
 
     uv run --quiet .kiro/workflows/scripts/kpass_watch.py < poll.json
@@ -375,7 +379,16 @@ def parse_input(raw: str):
         val = cfg[key]
         if not isinstance(val, str) or not val or val.startswith("/") or ".." in pathlib.PurePosixPath(val).parts:
             raise InvalidInput(f"config.{key} must be a relative path inside the workspace")
-    ws = pathlib.Path(data.get("workspacePath") or ".").resolve()
+    root = pathlib.Path(data.get("workspacePath") or ".").resolve()
+    workdir = cfg.get("workdir", ".")
+    if (not isinstance(workdir, str) or not workdir or workdir.startswith("/")
+            or ".." in pathlib.PurePosixPath(workdir).parts):
+        raise InvalidInput("config.workdir must be a relative path inside the workspace")
+    # A goal can run in a worktree inside the workspace, so parallel runs use
+    # one branch per goal (process 3.4). Gates, git and gh run from there.
+    ws = (root / workdir).resolve()
+    if not ws.is_dir() or not ws.is_relative_to(root):
+        raise InvalidInput(f"config.workdir is not a directory inside the workspace: {workdir}")
     goal_file = ws / cfg["goalsDir"] / f"{goal}.yaml"
     if not goal_file.is_file():
         raise InvalidInput(f"goal file not found: {goal_file}")
