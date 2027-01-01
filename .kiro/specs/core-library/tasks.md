@@ -4,7 +4,7 @@ Each top-level task is one goal from [design.md](design.md) and its file in [`go
 
 Do not start any task until the design approval record `approvals/core-library.yaml` has status `approved`.
 
-- [ ] 1. `toolchain`: mise tasks, Dev Container, npm workspace and CI
+- [x] 1. `toolchain`: mise tasks, Dev Container, npm workspace and CI
   - Add root `package.json` with workspaces, `packages/core` with TypeScript, Vitest, fast-check, ESLint.
   - Add `build`, `test` and `lint` tasks to `mise.toml` that call the npm scripts, and npm scripts used by later gates: `typecheck:contract`, `mutation`.
   - Extend `.github/workflows/devcontainer.yml` to run build, lint and test in the Dev Container.
