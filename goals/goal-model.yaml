@@ -12,6 +12,9 @@ scope:
   - packages/core/src/model/**
   - packages/core/contracts/goal-model.d.ts
   - packages/core/test/model/**
+  # Amendment: runtime dependencies yaml, ajv and json-schema-to-ts (design.md section 2).
+  - packages/core/package.json
+  - package-lock.json
 verification:
   - id: unit
     type: unit
