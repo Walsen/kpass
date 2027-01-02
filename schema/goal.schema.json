@@ -95,9 +95,13 @@
   ],
   "definitions": {
     "id": {
-      "x-kpass-rule": "R2",
       "type": "string",
-      "pattern": "^[a-z][a-z0-9-]*$"
+      "allOf": [
+        {
+          "x-kpass-rule": "R2",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        }
+      ]
     },
     "duration": {
       "type": "string",

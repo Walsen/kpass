@@ -115,10 +115,19 @@ async function loadFile(
     };
   }
 
-  const data: unknown = doc.toJS();
+  const goalLine = lineOf(contents.range[0]);
+  let data: unknown;
+  try {
+    // Expanding aliases can fail, for example on an alias bomb ("billion laughs").
+    data = doc.toJS();
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return {
+      diagnostics: [{ rule: "PARSE", source: at(goalLine), message: `cannot expand the YAML document: ${reason}` }],
+    };
+  }
   const rawId = (data as Record<string, unknown>)["id"];
   const goalId = typeof rawId === "string" ? rawId : undefined;
-  const goalLine = lineOf(contents.range[0]);
 
   const violations = await checkSchema(data);
   const diagnostics = violations.map((v) => toDiagnostic(v, contents, lineOf, at, goalLine, goalId));
