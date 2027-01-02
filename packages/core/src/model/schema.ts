@@ -1,7 +1,9 @@
 // Validation of one parsed goal file against schema/goal.schema.json.
 import { readFile } from "node:fs/promises";
 
+import { isDeepStrictEqual } from "node:util";
 import { Ajv, type ErrorObject, type ValidateFunction } from "ajv";
+import { goalSchema } from "./goal-schema.js";
 
 /** Keyword in the schema that names the rule a constraint belongs to. Untagged constraints are R1. */
 const RULE_KEYWORD = "x-kpass-rule";
@@ -23,9 +25,14 @@ let compiled: Promise<ValidateFunction> | undefined;
 
 function compile(): Promise<ValidateFunction> {
   compiled ??= readFile(SCHEMA_URL, "utf8").then((text) => {
+    const schema: unknown = JSON.parse(text);
+    // The raw goal types are derived from goal-schema.ts, so it must match the JSON file.
+    if (!isDeepStrictEqual(schema, goalSchema)) {
+      throw new Error(`src/model/goal-schema.ts differs from ${SCHEMA_URL.pathname}; copy the JSON schema into it`);
+    }
     const ajv = new Ajv({ allErrors: true, verbose: true, strictTypes: false });
     ajv.addKeyword({ keyword: RULE_KEYWORD, schemaType: "string" });
-    return ajv.compile(JSON.parse(text) as object);
+    return ajv.compile(schema as object);
   });
   return compiled;
 }

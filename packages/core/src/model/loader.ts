@@ -4,9 +4,9 @@ import { join, resolve } from "node:path";
 
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node } from "yaml";
 
+import type { RawGate, RawGoal } from "./goal-schema.js";
 import { checkSchema, fieldName, type SchemaViolation } from "./schema.js";
 import type {
-  Artifact,
   Design,
   Diagnostic,
   Gate,
@@ -25,34 +25,6 @@ export const DEFAULTS = {
   timeout: "10m",
   negative: false,
 } as const;
-
-/** A gate as written in a goal file that passed the schema's type checks. */
-interface RawGate {
-  id: string;
-  type: Gate["type"];
-  command?: string;
-  timeout?: string;
-  reviewer?: string;
-  negative?: boolean;
-}
-
-/** The shape of a goal file that passed the schema's type checks (rule R1). */
-interface RawGoal {
-  id: string;
-  kind?: Goal["kind"];
-  intent: string;
-  tier: Goal["tier"];
-  domains?: Goal["domains"];
-  dependencies?: string[];
-  interfaces?: { provides?: InterfaceRef[]; consumes?: InterfaceRef[] };
-  scope?: string[];
-  verification: RawGate[];
-  artifacts: Artifact[];
-  retries?: number;
-  status?: Goal["status"];
-  question?: string;
-  timebox?: string;
-}
 
 /**
  * Loads every `*.yaml` and `*.yml` file in `dir`. Problems in goal files
