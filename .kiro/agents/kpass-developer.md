@@ -39,6 +39,12 @@ permissions:
         - "**/tests/**"
         - "**/*.test.ts"
         - "**/*.spec.ts"
+      # Fixtures are the deliverable of goal fixtures (core-library task 3),
+      # not the test code behind its gate. Backlog item B-005 makes these
+      # rules follow whichever goal runs.
+      exclude:
+        - "packages/core/test/fixtures/**"
+        - ".worktrees/*/packages/core/test/fixtures/**"
       effect: deny
     - capability: fs_write
       match:
