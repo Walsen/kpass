@@ -4,6 +4,8 @@ tier: standard
 dependencies: [toolchain]
 scope:
   - packages/core/test/fixtures/**
+  # Amendment: the test behind gate fixtures-parse, which the gate's filter test/fixtures-parse selects.
+  - packages/core/test/fixtures-parse.test.ts
 verification:
   - id: fixtures-parse
     type: unit
