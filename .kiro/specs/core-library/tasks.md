@@ -11,7 +11,7 @@ Do not start any task until the design approval record `approvals/core-library.y
   - Gates: `clean-build`, `lint`, `ci-uses-devcontainer` (review).
   - _Requirements: 5.2_
 
-- [ ] 2. `goal-model`: schema, types and loader
+- [x] 2. `goal-model`: schema, types and loader
   - Depends on: 1
   - Write `schema/goal.schema.json` from docs/goal-spec.md section 1, and derive types with `json-schema-to-ts`.
   - Implement `loadDesign` with the `yaml` document API, applying defaults and keeping file and line for each goal and field.
